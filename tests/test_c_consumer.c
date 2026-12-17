@@ -154,6 +154,32 @@ int main(void) {
     lazyorm_result_row_destroy(rrow);
     lazyorm_result_destroy(res);
 
+    /* Trimmed SQL for explicit DBMS */
+    {
+        char *sql_maria = lazyorm_query_to_sql_trimmed_for_dbms(generic, LAZYORM_DBMS_MARIADB);
+        CHECK(sql_maria != NULL && strlen(sql_maria) > 0 && strstr(sql_maria, "  ") == NULL);
+        lazyorm_string_free(sql_maria);
+
+        char *sql_pg = lazyorm_query_to_sql_trimmed_for_dbms(generic, LAZYORM_DBMS_POSTGRES);
+        CHECK(sql_pg != NULL && strlen(sql_pg) > 0 && strstr(sql_pg, "  ") == NULL);
+        lazyorm_string_free(sql_pg);
+
+        char *sql_sqlite = lazyorm_query_to_sql_trimmed_for_dbms(generic, LAZYORM_DBMS_SQLITE3);
+        CHECK(sql_sqlite != NULL && strlen(sql_sqlite) > 0 && strstr(sql_sqlite, "  ") == NULL);
+        lazyorm_string_free(sql_sqlite);
+
+        CHECK(lazyorm_query_to_sql_trimmed_for_dbms(NULL, LAZYORM_DBMS_MARIADB) == NULL);
+        CHECK(strlen(lazyorm_last_error()) > 0);
+
+        CHECK(lazyorm_query_to_sql_trimmed_for_dbms(generic, (lazyorm_dbms_type_t)999) == NULL);
+        CHECK(strlen(lazyorm_last_error()) > 0);
+
+        lazyorm_query_t *empty_q = lazyorm_query_create();
+        CHECK(lazyorm_query_to_sql_trimmed_for_dbms(empty_q, LAZYORM_DBMS_SQLITE3) == NULL);
+        CHECK(strlen(lazyorm_last_error()) > 0);
+        lazyorm_query_destroy(empty_q);
+    }
+
     /* Cleanup */
     lazyorm_query_destroy(pg_q);
     lazyorm_query_destroy(generic);

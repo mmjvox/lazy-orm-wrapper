@@ -539,28 +539,39 @@ char *lazyorm_query_to_sql(const lazyorm_query_t *q) {
     });
 }
 
+namespace {
+
+bool build_sql_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_t dbms, std::string &sql) {
+    if (!q || !q->ptr) {
+        lazyorm_wrap::set_last_error("Null query handle");
+        return false;
+    }
+    LazyOrm::LazyOrm::DBMS_TYPE target;
+    if (!lazyorm_wrap::to_dbms_type(dbms, target)) {
+        lazyorm_wrap::set_last_error("Invalid DBMS type");
+        return false;
+    }
+    if (q->kind == LAZYORM_KIND_GENERIC) {
+        sql = static_cast<const LazyOrm::LazyOrm *>(q->ptr.get())->queryString(target);
+    } else if (q->kind == lazyorm_wrap::kind_from_dbms(dbms)) {
+        sql = q->ptr->queryString();
+    } else {
+        LazyOrm::LazyOrm generic(*q->ptr);
+        sql = generic.queryString(target);
+    }
+    if (sql.empty()) {
+        lazyorm_wrap::set_last_error("SQL generation failed (empty SQL produced)");
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
 char *lazyorm_query_to_sql_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_t dbms) {
     return lazyorm_wrap::guard_ptr<char>([q, dbms]() -> char * {
-        if (!q || !q->ptr) {
-            lazyorm_wrap::set_last_error("Null query handle");
-            return nullptr;
-        }
-        LazyOrm::LazyOrm::DBMS_TYPE target;
-        if (!lazyorm_wrap::to_dbms_type(dbms, target)) {
-            lazyorm_wrap::set_last_error("Invalid DBMS type");
-            return nullptr;
-        }
         std::string sql;
-        if (q->kind == LAZYORM_KIND_GENERIC) {
-            sql = static_cast<const LazyOrm::LazyOrm *>(q->ptr.get())->queryString(target);
-        } else if (q->kind == lazyorm_wrap::kind_from_dbms(dbms)) {
-            sql = q->ptr->queryString();
-        } else {
-            LazyOrm::LazyOrm generic(*q->ptr);
-            sql = generic.queryString(target);
-        }
-        if (sql.empty()) {
-            lazyorm_wrap::set_last_error("SQL generation failed (empty SQL produced)");
+        if (!build_sql_for_dbms(q, dbms, sql)) {
             return nullptr;
         }
         return lazyorm_wrap::dup_cstr(sql);
@@ -588,14 +599,14 @@ char *lazyorm_query_to_sql_trimmed(const lazyorm_query_t *q) {
 }
 
 char *lazyorm_query_to_sql_trimmed_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_t dbms) {
-    char *raw = lazyorm_query_to_sql_for_dbms(q, dbms);
-    if (!raw) {
-        return nullptr;
-    }
-    std::string s(raw);
-    std::free(raw);
-    LazyOrm::AbstractLazy::trim_consecutive_spaces(s);
-    return lazyorm_wrap::dup_cstr(s);
+    return lazyorm_wrap::guard_ptr<char>([q, dbms]() -> char * {
+        std::string sql;
+        if (!build_sql_for_dbms(q, dbms, sql)) {
+            return nullptr;
+        }
+        LazyOrm::AbstractLazy::trim_consecutive_spaces(sql);
+        return lazyorm_wrap::dup_cstr(sql);
+    });
 }
 
 char *lazyorm_trim_consecutive_spaces(const char *sql) {

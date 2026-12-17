@@ -333,6 +333,32 @@ static void test_error_handling_edges() {
     CHECK(k == nullptr && v == nullptr);
     CHECK(std::strlen(lazyorm_last_error()) > 0);
     lazyorm_row_destroy(row);
+
+    /* Trimmed SQL for explicit DBMS */
+    lazyorm_query_t *q = lazyorm_query_create();
+    CHECK(lazyorm_query_set_table_name(q, "users") == LAZYORM_OK);
+    CHECK(lazyorm_query_set_query_type(q, LAZYORM_QUERY_SELECT) == LAZYORM_OK);
+    CHECK(lazyorm_query_add_property_key(q, "id") == LAZYORM_OK);
+
+    for (lazyorm_dbms_type_t dbms : {LAZYORM_DBMS_MARIADB, LAZYORM_DBMS_POSTGRES, LAZYORM_DBMS_SQLITE3}) {
+        char *sql = lazyorm_query_to_sql_trimmed_for_dbms(q, dbms);
+        CHECK(sql != nullptr);
+        CHECK(std::strlen(sql) > 0);
+        CHECK(std::strstr(sql, "  ") == nullptr);
+        lazyorm_string_free(sql);
+    }
+
+    CHECK(lazyorm_query_to_sql_trimmed_for_dbms(nullptr, LAZYORM_DBMS_POSTGRES) == nullptr);
+    CHECK(std::strlen(lazyorm_last_error()) > 0);
+
+    CHECK(lazyorm_query_to_sql_trimmed_for_dbms(q, static_cast<lazyorm_dbms_type_t>(999)) == nullptr);
+    CHECK(std::strlen(lazyorm_last_error()) > 0);
+
+    lazyorm_query_t *empty_q = lazyorm_query_create();
+    CHECK(lazyorm_query_to_sql_trimmed_for_dbms(empty_q, LAZYORM_DBMS_MARIADB) == nullptr);
+    CHECK(std::strlen(lazyorm_last_error()) > 0);
+    lazyorm_query_destroy(empty_q);
+    lazyorm_query_destroy(q);
 }
 
 int main() {
