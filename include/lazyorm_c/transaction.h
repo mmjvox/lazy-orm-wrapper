@@ -24,6 +24,12 @@ LAZYORM_C_API lazyorm_status_t lazyorm_transaction_append(lazyorm_transaction_t 
 LAZYORM_C_API size_t lazyorm_transaction_count(const lazyorm_transaction_t *tx);
 LAZYORM_C_API lazyorm_query_t *lazyorm_transaction_query_at(const lazyorm_transaction_t *tx, size_t index);
 
+/* SQL Rendering
+ * Note: lazyorm_transaction_to_sql, lazyorm_transaction_to_sql_without_beginning,
+ * and lazyorm_transaction_to_sql_trimmed require a concrete DBMS transaction;
+ * on LAZYORM_KIND_GENERIC or on child query failure they return NULL and set
+ * lazyorm_last_error(). Use *_for_dbms for generic transactions.
+ */
 LAZYORM_C_API char *lazyorm_transaction_to_sql(const lazyorm_transaction_t *tx);
 LAZYORM_C_API char *lazyorm_transaction_to_sql_for_dbms(const lazyorm_transaction_t *tx, lazyorm_dbms_type_t dbms);
 LAZYORM_C_API char *lazyorm_transaction_to_sql_without_beginning(const lazyorm_transaction_t *tx);

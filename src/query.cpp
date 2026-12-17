@@ -156,7 +156,9 @@ lazyorm_query_t *lazyorm_query_to_generic(const lazyorm_query_t *src) {
 
 lazyorm_status_t lazyorm_query_assign(lazyorm_query_t *dst, const lazyorm_query_t *src) {
     return lazyorm_wrap::guard_status([dst, src]() {
-        if (!dst || !dst->ptr || !src || !src->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!dst || !dst->ptr || !src || !src->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        }
         assign_query_obj(dst, *src->ptr);
         return LAZYORM_OK;
     });
@@ -172,8 +174,8 @@ lazyorm_builder_kind_t lazyorm_query_kind(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_table_name(lazyorm_query_t *q, const char *table_name) {
     return lazyorm_wrap::guard_status([q, table_name]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (!table_name) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (!table_name) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null table name");
         q->ptr->setTableName(std::string(table_name));
         return LAZYORM_OK;
     });
@@ -191,9 +193,11 @@ char *lazyorm_query_table_name(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_query_type(lazyorm_query_t *q, lazyorm_query_type_t query_type) {
     return lazyorm_wrap::guard_status([q, query_type]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
         LazyOrm::Query qt;
-        if (!lazyorm_wrap::to_query_type(query_type, qt)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_query_type(query_type, qt)) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid query type");
+        }
         q->ptr->setQueryType(qt);
         return LAZYORM_OK;
     });
@@ -208,17 +212,26 @@ lazyorm_query_type_t lazyorm_query_type(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_property(lazyorm_query_t *q, const char *key, const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([q, key, value]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (!key) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (!key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null property key");
         q->ptr->setProperty(std::string(key), value ? value->value : LazyOrm::DbVariant{});
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_query_set_property_variant(lazyorm_query_t *q, const lazyorm_variant_t *key, const lazyorm_variant_t *value) {
+    return lazyorm_wrap::guard_status([q, key, value]() {
+        if (!q || !q->ptr || !key) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or key handle");
+        *q->ptr << std::pair<LazyOrm::DbVariant, LazyOrm::DbVariant>(
+            key->value, value ? value->value : LazyOrm::DbVariant{});
         return LAZYORM_OK;
     });
 }
 
 lazyorm_status_t lazyorm_query_add_property_key(lazyorm_query_t *q, const char *key) {
     return lazyorm_wrap::guard_status([q, key]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (!key) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (!key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null property key");
         *q->ptr << std::string(key);
         return LAZYORM_OK;
     });
@@ -226,12 +239,12 @@ lazyorm_status_t lazyorm_query_add_property_key(lazyorm_query_t *q, const char *
 
 lazyorm_status_t lazyorm_query_set_property_keys(lazyorm_query_t *q, const char *const *keys, size_t count) {
     return lazyorm_wrap::guard_status([q, keys, count]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (count > 0 && !keys) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (count > 0 && !keys) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null property keys array");
         std::vector<std::string> vec;
         vec.reserve(count);
         for (size_t i = 0; i < count; ++i) {
-            if (!keys[i]) return LAZYORM_ERR_INVALID_ARG;
+            if (!keys[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null property key element");
             vec.emplace_back(keys[i]);
         }
         q->ptr->setProperties(vec);
@@ -241,9 +254,9 @@ lazyorm_status_t lazyorm_query_set_property_keys(lazyorm_query_t *q, const char 
 
 lazyorm_status_t lazyorm_query_set_properties_row(lazyorm_query_t *q, const lazyorm_row_t *row) {
     return lazyorm_wrap::guard_status([q, row]() {
-        if (!q || !q->ptr || !row) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or row handle");
         for (const auto &entry : row->value) {
-            q->ptr->setProperty(entry.first.toString(), entry.second);
+            *q->ptr << std::pair<LazyOrm::DbVariant, LazyOrm::DbVariant>(entry.first, entry.second);
         }
         return LAZYORM_OK;
     });
@@ -251,7 +264,7 @@ lazyorm_status_t lazyorm_query_set_properties_row(lazyorm_query_t *q, const lazy
 
 lazyorm_status_t lazyorm_query_set_batch_properties(lazyorm_query_t *q, const lazyorm_batch_t *batch) {
     return lazyorm_wrap::guard_status([q, batch]() {
-        if (!q || !q->ptr || !batch) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr || !batch) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or batch handle");
         q->ptr->setProperties(batch->value);
         return LAZYORM_OK;
     });
@@ -279,8 +292,8 @@ lazyorm_batch_t *lazyorm_query_batch_properties(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_primary_key(lazyorm_query_t *q, const char *primary_key) {
     return lazyorm_wrap::guard_status([q, primary_key]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (!primary_key) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (!primary_key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null primary key");
         q->ptr->setPrimaryKey(std::string(primary_key));
         return LAZYORM_OK;
     });
@@ -298,12 +311,12 @@ char *lazyorm_query_primary_key(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_unique_keys(lazyorm_query_t *q, const char *const *keys, size_t count) {
     return lazyorm_wrap::guard_status([q, keys, count]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (count > 0 && !keys) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (count > 0 && !keys) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null unique keys array");
         std::vector<std::string> vec;
         vec.reserve(count);
         for (size_t i = 0; i < count; ++i) {
-            if (!keys[i]) return LAZYORM_ERR_INVALID_ARG;
+            if (!keys[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null unique key element");
             vec.emplace_back(keys[i]);
         }
         (*q->ptr)[LazyOrm::UniqueKeys] = std::move(vec);
@@ -343,8 +356,8 @@ char **lazyorm_query_unique_keys(const lazyorm_query_t *q, size_t *out_count) {
 
 lazyorm_status_t lazyorm_query_set_count_props(lazyorm_query_t *q, const lazyorm_variant_t *const *props, size_t count) {
     return lazyorm_wrap::guard_status([q, props, count]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (count > 0 && !props) return LAZYORM_ERR_INVALID_ARG;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (count > 0 && !props) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null count props array");
         std::list<LazyOrm::DbVariant> list;
         for (size_t i = 0; i < count; ++i) {
             list.push_back(props[i] ? props[i]->value : LazyOrm::DbVariant{});
@@ -354,9 +367,24 @@ lazyorm_status_t lazyorm_query_set_count_props(lazyorm_query_t *q, const lazyorm
     });
 }
 
+lazyorm_list_t *lazyorm_query_count_props(const lazyorm_query_t *q) {
+    return lazyorm_wrap::guard_ptr<lazyorm_list_t>([q]() -> lazyorm_list_t * {
+        if (!q || !q->ptr) {
+            lazyorm_wrap::set_last_error("Null query handle");
+            return nullptr;
+        }
+        auto &mutable_q = const_cast<LazyOrm::AbstractLazy &>(*q->ptr);
+        const auto &counts = mutable_q[LazyOrm::COUNT_PROPS];
+        std::vector<LazyOrm::DbVariant> vec(counts.begin(), counts.end());
+        auto *list = new lazyorm_list{};
+        list->value.setList(std::move(vec));
+        return list;
+    });
+}
+
 lazyorm_status_t lazyorm_query_enable_distinct_select(lazyorm_query_t *q, bool distinct) {
     return lazyorm_wrap::guard_status([q, distinct]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
         q->ptr->enableDistinctSelect(distinct);
         return LAZYORM_OK;
     });
@@ -364,7 +392,7 @@ lazyorm_status_t lazyorm_query_enable_distinct_select(lazyorm_query_t *q, bool d
 
 lazyorm_status_t lazyorm_query_set_where(lazyorm_query_t *q, const lazyorm_where_t *wf) {
     return lazyorm_wrap::guard_status([q, wf]() {
-        if (!q || !q->ptr || !wf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr || !wf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or where handle");
         q->ptr->setNestedWhere(wf->value);
         return LAZYORM_OK;
     });
@@ -382,7 +410,7 @@ lazyorm_where_t *lazyorm_query_where(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_having(lazyorm_query_t *q, const lazyorm_having_t *hf) {
     return lazyorm_wrap::guard_status([q, hf]() {
-        if (!q || !q->ptr || !hf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr || !hf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or having handle");
         q->ptr->setNestedHaving(hf->value);
         return LAZYORM_OK;
     });
@@ -400,9 +428,11 @@ lazyorm_having_t *lazyorm_query_having(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_append_filter(lazyorm_query_t *q, lazyorm_filter_type_t filter_type, const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([q, filter_type, value]() {
-        if (!q || !q->ptr || !value) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr || !value) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or value handle");
         LazyOrm::Filters f;
-        if (!lazyorm_wrap::to_filter_type(filter_type, f)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_filter_type(filter_type, f)) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter type");
+        }
         LazyOrm::DbVariant copy(value->value);
         (*q->ptr)[f].appendFilter(f, copy);
         return LAZYORM_OK;
@@ -414,10 +444,14 @@ lazyorm_status_t lazyorm_query_set_filter_clause(lazyorm_query_t *q,
                                                  const lazyorm_variant_t *const *values,
                                                  size_t count) {
     return lazyorm_wrap::guard_status([q, filter_type, values, count]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
         LazyOrm::Filters f;
-        if (!lazyorm_wrap::to_filter_type(filter_type, f)) return LAZYORM_ERR_INVALID_ARG;
-        if (count > 0 && !values) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_filter_type(filter_type, f)) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter type");
+        }
+        if (count > 0 && !values) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null values array");
+        }
         std::vector<LazyOrm::DbVariant> vec;
         vec.reserve(count);
         for (size_t i = 0; i < count; ++i) {
@@ -436,7 +470,9 @@ lazyorm_status_t lazyorm_query_set_filter_clause(lazyorm_query_t *q,
 
 lazyorm_status_t lazyorm_query_set_filter(lazyorm_query_t *q, const lazyorm_filter_t *filter) {
     return lazyorm_wrap::guard_status([q, filter]() {
-        if (!q || !q->ptr || !filter || !filter->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!q || !q->ptr || !filter || !filter->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or filter handle");
+        }
         switch (q->kind) {
         case LAZYORM_KIND_POSTGRES:
             static_cast<LazyOrm::PostgreLazy *>(q->ptr.get())->setFilter(LazyOrm::PostgreFilteringLazy(*filter->ptr));
@@ -448,12 +484,12 @@ lazyorm_status_t lazyorm_query_set_filter(lazyorm_query_t *q, const lazyorm_filt
             static_cast<LazyOrm::SqliteLazy *>(q->ptr.get())->setFilter(LazyOrm::SqliteFilteringLazy(*filter->ptr));
             return LAZYORM_OK;
         case LAZYORM_KIND_GENERIC: {
-            auto &target = (*q->ptr)[LazyOrm::ORDERBY];
+            auto &target = (*q->ptr)[LazyOrm::None];
             target = *filter->ptr;
             return LAZYORM_OK;
         }
         }
-        return LAZYORM_ERR_INVALID_ARG;
+        return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid query builder kind");
     });
 }
 
@@ -469,16 +505,16 @@ lazyorm_filter_t *lazyorm_query_get_filter(const lazyorm_query_t *q) {
 
 lazyorm_status_t lazyorm_query_set_order_desc(lazyorm_query_t *q, bool desc) {
     return lazyorm_wrap::guard_status([q, desc]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        (*q->ptr)[LazyOrm::ORDERBY].setDESC(desc);
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        (*q->ptr)[LazyOrm::None].setDESC(desc);
         return LAZYORM_OK;
     });
 }
 
 lazyorm_status_t lazyorm_query_set_order_asc(lazyorm_query_t *q, bool asc) {
     return lazyorm_wrap::guard_status([q, asc]() {
-        if (!q || !q->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        (*q->ptr)[LazyOrm::ORDERBY].setASC(asc);
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        (*q->ptr)[LazyOrm::None].setASC(asc);
         return LAZYORM_OK;
     });
 }
@@ -489,7 +525,17 @@ char *lazyorm_query_to_sql(const lazyorm_query_t *q) {
             lazyorm_wrap::set_last_error("Null query handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(q->ptr->queryString());
+        if (q->kind == LAZYORM_KIND_GENERIC) {
+            lazyorm_wrap::set_last_error(
+                "Generic query requires an explicit DBMS; use lazyorm_query_to_sql_for_dbms or convert to a concrete backend");
+            return nullptr;
+        }
+        const std::string sql = q->ptr->queryString();
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -504,14 +550,20 @@ char *lazyorm_query_to_sql_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_
             lazyorm_wrap::set_last_error("Invalid DBMS type");
             return nullptr;
         }
+        std::string sql;
         if (q->kind == LAZYORM_KIND_GENERIC) {
-            return lazyorm_wrap::dup_cstr(static_cast<const LazyOrm::LazyOrm *>(q->ptr.get())->queryString(target));
+            sql = static_cast<const LazyOrm::LazyOrm *>(q->ptr.get())->queryString(target);
+        } else if (q->kind == lazyorm_wrap::kind_from_dbms(dbms)) {
+            sql = q->ptr->queryString();
+        } else {
+            LazyOrm::LazyOrm generic(*q->ptr);
+            sql = generic.queryString(target);
         }
-        if (q->kind == lazyorm_wrap::kind_from_dbms(dbms)) {
-            return lazyorm_wrap::dup_cstr(q->ptr->queryString());
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("SQL generation failed (empty SQL produced)");
+            return nullptr;
         }
-        LazyOrm::LazyOrm generic(*q->ptr);
-        return lazyorm_wrap::dup_cstr(generic.queryString(target));
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -521,8 +573,29 @@ char *lazyorm_query_to_sql_trimmed(const lazyorm_query_t *q) {
             lazyorm_wrap::set_last_error("Null query handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(q->ptr->query_with_trim_consecutive_spaces());
+        if (q->kind == LAZYORM_KIND_GENERIC) {
+            lazyorm_wrap::set_last_error(
+                "Generic query requires an explicit DBMS; use lazyorm_query_to_sql_trimmed_for_dbms or convert to a concrete backend");
+            return nullptr;
+        }
+        const std::string sql = q->ptr->query_with_trim_consecutive_spaces();
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
+}
+
+char *lazyorm_query_to_sql_trimmed_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_t dbms) {
+    char *raw = lazyorm_query_to_sql_for_dbms(q, dbms);
+    if (!raw) {
+        return nullptr;
+    }
+    std::string s(raw);
+    std::free(raw);
+    LazyOrm::AbstractLazy::trim_consecutive_spaces(s);
+    return lazyorm_wrap::dup_cstr(s);
 }
 
 char *lazyorm_trim_consecutive_spaces(const char *sql) {
@@ -543,7 +616,17 @@ lazyorm_parameterized_query_t *lazyorm_query_build_parameterized(const lazyorm_q
             lazyorm_wrap::set_last_error("Null query handle");
             return nullptr;
         }
-        return new lazyorm_parameterized_query{q->ptr->buildParameterized()};
+        if (q->kind == LAZYORM_KIND_GENERIC) {
+            lazyorm_wrap::set_last_error(
+                "Generic query requires an explicit DBMS; use lazyorm_query_build_parameterized_for_dbms or convert to a concrete backend");
+            return nullptr;
+        }
+        auto pq = q->ptr->buildParameterized();
+        if (pq.sql.empty()) {
+            lazyorm_wrap::set_last_error("Parameterized SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return new lazyorm_parameterized_query{std::move(pq)};
     });
 }
 
@@ -558,15 +641,20 @@ lazyorm_parameterized_query_t *lazyorm_query_build_parameterized_for_dbms(const 
             lazyorm_wrap::set_last_error("Invalid DBMS type");
             return nullptr;
         }
+        LazyOrm::ParameterizedQuery pq;
         if (q->kind == LAZYORM_KIND_GENERIC) {
-            return new lazyorm_parameterized_query{
-                static_cast<const LazyOrm::LazyOrm *>(q->ptr.get())->buildParameterized(target)};
+            pq = static_cast<const LazyOrm::LazyOrm *>(q->ptr.get())->buildParameterized(target);
+        } else if (q->kind == lazyorm_wrap::kind_from_dbms(dbms)) {
+            pq = q->ptr->buildParameterized();
+        } else {
+            LazyOrm::LazyOrm generic(*q->ptr);
+            pq = generic.buildParameterized(target);
         }
-        if (q->kind == lazyorm_wrap::kind_from_dbms(dbms)) {
-            return new lazyorm_parameterized_query{q->ptr->buildParameterized()};
+        if (pq.sql.empty()) {
+            lazyorm_wrap::set_last_error("Parameterized SQL generation failed (empty SQL produced)");
+            return nullptr;
         }
-        LazyOrm::LazyOrm generic(*q->ptr);
-        return new lazyorm_parameterized_query{generic.buildParameterized(target)};
+        return new lazyorm_parameterized_query{std::move(pq)};
     });
 }
 

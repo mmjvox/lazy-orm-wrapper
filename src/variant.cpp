@@ -138,7 +138,7 @@ void lazyorm_variant_destroy(lazyorm_variant_t *v) {
 
 lazyorm_status_t lazyorm_variant_set_null(lazyorm_variant_t *v) {
     return lazyorm_wrap::guard_status([v]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value = std::monostate{};
         return LAZYORM_OK;
     });
@@ -146,7 +146,7 @@ lazyorm_status_t lazyorm_variant_set_null(lazyorm_variant_t *v) {
 
 lazyorm_status_t lazyorm_variant_set_bool(lazyorm_variant_t *v, bool value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(value);
         return LAZYORM_OK;
     });
@@ -154,7 +154,7 @@ lazyorm_status_t lazyorm_variant_set_bool(lazyorm_variant_t *v, bool value) {
 
 lazyorm_status_t lazyorm_variant_set_i32(lazyorm_variant_t *v, int32_t value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(static_cast<int>(value));
         return LAZYORM_OK;
     });
@@ -162,7 +162,7 @@ lazyorm_status_t lazyorm_variant_set_i32(lazyorm_variant_t *v, int32_t value) {
 
 lazyorm_status_t lazyorm_variant_set_u32(lazyorm_variant_t *v, uint32_t value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(static_cast<unsigned int>(value));
         return LAZYORM_OK;
     });
@@ -170,7 +170,7 @@ lazyorm_status_t lazyorm_variant_set_u32(lazyorm_variant_t *v, uint32_t value) {
 
 lazyorm_status_t lazyorm_variant_set_i64(lazyorm_variant_t *v, int64_t value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(static_cast<long long>(value));
         return LAZYORM_OK;
     });
@@ -178,7 +178,7 @@ lazyorm_status_t lazyorm_variant_set_i64(lazyorm_variant_t *v, int64_t value) {
 
 lazyorm_status_t lazyorm_variant_set_u64(lazyorm_variant_t *v, uint64_t value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(static_cast<unsigned long long>(value));
         return LAZYORM_OK;
     });
@@ -186,7 +186,7 @@ lazyorm_status_t lazyorm_variant_set_u64(lazyorm_variant_t *v, uint64_t value) {
 
 lazyorm_status_t lazyorm_variant_set_float(lazyorm_variant_t *v, float value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(value);
         return LAZYORM_OK;
     });
@@ -194,7 +194,7 @@ lazyorm_status_t lazyorm_variant_set_float(lazyorm_variant_t *v, float value) {
 
 lazyorm_status_t lazyorm_variant_set_double(lazyorm_variant_t *v, double value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.set(value);
         return LAZYORM_OK;
     });
@@ -202,7 +202,7 @@ lazyorm_status_t lazyorm_variant_set_double(lazyorm_variant_t *v, double value) 
 
 lazyorm_status_t lazyorm_variant_set_string(lazyorm_variant_t *v, const char *value) {
     return lazyorm_wrap::guard_status([v, value]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         if (!value) {
             v->value = std::monostate{};
         } else {
@@ -214,8 +214,8 @@ lazyorm_status_t lazyorm_variant_set_string(lazyorm_variant_t *v, const char *va
 
 lazyorm_status_t lazyorm_variant_set_string_n(lazyorm_variant_t *v, const char *value, size_t length) {
     return lazyorm_wrap::guard_status([v, value, length]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
-        if (!value && length > 0) return LAZYORM_ERR_INVALID_ARG;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
+        if (!value && length > 0) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null string pointer with non-zero length");
         v->value.set(value ? std::string(value, length) : std::string());
         return LAZYORM_OK;
     });
@@ -223,8 +223,8 @@ lazyorm_status_t lazyorm_variant_set_string_n(lazyorm_variant_t *v, const char *
 
 lazyorm_status_t lazyorm_variant_set_blob(lazyorm_variant_t *v, const uint8_t *data, size_t size) {
     return lazyorm_wrap::guard_status([v, data, size]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
-        if (!data && size > 0) return LAZYORM_ERR_INVALID_ARG;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
+        if (!data && size > 0) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null blob pointer with non-zero size");
         LazyOrm::BlobType blob;
         blob.reserve(size);
         for (size_t i = 0; i < size; ++i) {
@@ -237,7 +237,8 @@ lazyorm_status_t lazyorm_variant_set_blob(lazyorm_variant_t *v, const uint8_t *d
 
 lazyorm_status_t lazyorm_variant_set_list(lazyorm_variant_t *v, const lazyorm_variant_t *const *items, size_t count) {
     return lazyorm_wrap::guard_status([v, items, count]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
+        if (count > 0 && !items) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null variant array pointer");
         v->value.set(LazyOrm::DbListType(collect_variants(items, count)));
         return LAZYORM_OK;
     });
@@ -245,7 +246,7 @@ lazyorm_status_t lazyorm_variant_set_list(lazyorm_variant_t *v, const lazyorm_va
 
 lazyorm_status_t lazyorm_variant_set_variant(lazyorm_variant_t *dst, const lazyorm_variant_t *src) {
     return lazyorm_wrap::guard_status([dst, src]() {
-        if (!dst || !src) return LAZYORM_ERR_NULL_HANDLE;
+        if (!dst || !src) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         dst->value.set(src->value);
         return LAZYORM_OK;
     });
@@ -253,7 +254,7 @@ lazyorm_status_t lazyorm_variant_set_variant(lazyorm_variant_t *dst, const lazyo
 
 lazyorm_status_t lazyorm_variant_alter_string_to_best_match(lazyorm_variant_t *v) {
     return lazyorm_wrap::guard_status([v]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.alterStringToBestMatchType();
         return LAZYORM_OK;
     });
@@ -261,7 +262,7 @@ lazyorm_status_t lazyorm_variant_alter_string_to_best_match(lazyorm_variant_t *v
 
 lazyorm_status_t lazyorm_variant_alter_string_to_number(lazyorm_variant_t *v) {
     return lazyorm_wrap::guard_status([v]() {
-        if (!v) return LAZYORM_ERR_NULL_HANDLE;
+        if (!v) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null variant handle");
         v->value.alterStringToNumber();
         return LAZYORM_OK;
     });
@@ -340,6 +341,28 @@ char *lazyorm_variant_to_string(const lazyorm_variant_t *v) {
             return nullptr;
         }
         return lazyorm_wrap::dup_cstr(v->value.toString());
+    });
+}
+
+char *lazyorm_variant_to_string_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
+        if (!v) {
+            lazyorm_wrap::set_last_error("Null variant handle");
+            return nullptr;
+        }
+        const std::string s = v->value.toString();
+        char *out = static_cast<char *>(std::malloc(s.size() + 1));
+        if (!out) {
+            lazyorm_wrap::set_last_error("Out of memory allocating string");
+            return nullptr;
+        }
+        if (!s.empty()) {
+            std::memcpy(out, s.data(), s.size());
+        }
+        out[s.size()] = '\0';
+        if (out_length) *out_length = s.size();
+        return out;
     });
 }
 
@@ -543,7 +566,8 @@ void lazyorm_list_destroy(lazyorm_list_t *list) {
 
 lazyorm_status_t lazyorm_list_set(lazyorm_list_t *list, const lazyorm_variant_t *const *items, size_t count) {
     return lazyorm_wrap::guard_status([list, items, count]() {
-        if (!list) return LAZYORM_ERR_NULL_HANDLE;
+        if (!list) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null list handle");
+        if (count > 0 && !items) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null items array");
         list->value.setList(collect_variants(items, count));
         return LAZYORM_OK;
     });
@@ -551,7 +575,7 @@ lazyorm_status_t lazyorm_list_set(lazyorm_list_t *list, const lazyorm_variant_t 
 
 lazyorm_status_t lazyorm_list_append(lazyorm_list_t *list, const lazyorm_variant_t *item) {
     return lazyorm_wrap::guard_status([list, item]() {
-        if (!list || !item) return LAZYORM_ERR_NULL_HANDLE;
+        if (!list || !item) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null list or item handle");
         std::vector<LazyOrm::DbVariant> vec;
         if (list->value.isList()) {
             const auto existing = list->value.toList();
@@ -621,8 +645,8 @@ void lazyorm_row_destroy(lazyorm_row_t *row) {
 
 lazyorm_status_t lazyorm_row_set(lazyorm_row_t *row, const char *key, const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([row, key, value]() {
-        if (!row) return LAZYORM_ERR_NULL_HANDLE;
-        if (!key) return LAZYORM_ERR_INVALID_ARG;
+        if (!row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null row handle");
+        if (!key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null row key");
         row->value[LazyOrm::DbVariant(std::string(key))] = value ? value->value : LazyOrm::DbVariant{};
         return LAZYORM_OK;
     });
@@ -630,7 +654,7 @@ lazyorm_status_t lazyorm_row_set(lazyorm_row_t *row, const char *key, const lazy
 
 lazyorm_status_t lazyorm_row_set_variant_key(lazyorm_row_t *row, const lazyorm_variant_t *key, const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([row, key, value]() {
-        if (!row || !key) return LAZYORM_ERR_NULL_HANDLE;
+        if (!row || !key) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null row or key handle");
         row->value[key->value] = value ? value->value : LazyOrm::DbVariant{};
         return LAZYORM_OK;
     });
@@ -638,9 +662,17 @@ lazyorm_status_t lazyorm_row_set_variant_key(lazyorm_row_t *row, const lazyorm_v
 
 lazyorm_status_t lazyorm_row_remove(lazyorm_row_t *row, const char *key) {
     return lazyorm_wrap::guard_status([row, key]() {
-        if (!row) return LAZYORM_ERR_NULL_HANDLE;
-        if (!key) return LAZYORM_ERR_INVALID_ARG;
+        if (!row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null row handle");
+        if (!key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null row key");
         row->value.erase(LazyOrm::DbVariant(std::string(key)));
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_row_remove_variant_key(lazyorm_row_t *row, const lazyorm_variant_t *key) {
+    return lazyorm_wrap::guard_status([row, key]() {
+        if (!row || !key) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null row or key handle");
+        row->value.erase(key->value);
         return LAZYORM_OK;
     });
 }
@@ -660,6 +692,13 @@ bool lazyorm_row_contains(const lazyorm_row_t *row, const char *key) {
     });
 }
 
+bool lazyorm_row_contains_variant_key(const lazyorm_row_t *row, const lazyorm_variant_t *key) {
+    return lazyorm_wrap::guard_val<bool>(false, [row, key]() {
+        if (!row || !key) return false;
+        return row->value.find(key->value) != row->value.end();
+    });
+}
+
 lazyorm_variant_t *lazyorm_row_get(const lazyorm_row_t *row, const char *key) {
     return lazyorm_wrap::guard_ptr<lazyorm_variant_t>([row, key]() -> lazyorm_variant_t * {
         if (!row || !key) {
@@ -675,12 +714,29 @@ lazyorm_variant_t *lazyorm_row_get(const lazyorm_row_t *row, const char *key) {
     });
 }
 
+lazyorm_variant_t *lazyorm_row_get_variant_key(const lazyorm_row_t *row, const lazyorm_variant_t *key) {
+    return lazyorm_wrap::guard_ptr<lazyorm_variant_t>([row, key]() -> lazyorm_variant_t * {
+        if (!row || !key) {
+            lazyorm_wrap::set_last_error("Null row or key handle");
+            return nullptr;
+        }
+        auto it = row->value.find(key->value);
+        if (it == row->value.end()) {
+            lazyorm_wrap::set_last_error("Variant key not found in row");
+            return nullptr;
+        }
+        return new lazyorm_variant{it->second};
+    });
+}
+
 lazyorm_status_t lazyorm_row_entry_at(const lazyorm_row_t *row, size_t index,
                                       lazyorm_variant_t **out_key,
                                       lazyorm_variant_t **out_value) {
+    if (out_key) *out_key = nullptr;
+    if (out_value) *out_value = nullptr;
     return lazyorm_wrap::guard_status([row, index, out_key, out_value]() {
-        if (!row) return LAZYORM_ERR_NULL_HANDLE;
-        if (index >= row->value.size()) return LAZYORM_ERR_OUT_OF_RANGE;
+        if (!row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null row handle");
+        if (index >= row->value.size()) return lazyorm_wrap::fail_status(LAZYORM_ERR_OUT_OF_RANGE, "Row entry index out of range");
         auto it = row->value.begin();
         std::advance(it, static_cast<std::ptrdiff_t>(index));
         std::unique_ptr<lazyorm_variant> k_guard;
@@ -719,7 +775,7 @@ void lazyorm_batch_destroy(lazyorm_batch_t *batch) {
 
 lazyorm_status_t lazyorm_batch_append_row(lazyorm_batch_t *batch, const lazyorm_row_t *row) {
     return lazyorm_wrap::guard_status([batch, row]() {
-        if (!batch || !row) return LAZYORM_ERR_NULL_HANDLE;
+        if (!batch || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null batch or row handle");
         batch->value.push_back(row->value);
         return LAZYORM_OK;
     });

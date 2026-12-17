@@ -54,7 +54,10 @@ LAZYORM_C_API bool lazyorm_variant_is_empty(const lazyorm_variant_t *v);
 LAZYORM_C_API bool lazyorm_variant_is_update(const lazyorm_variant_t *v);
 LAZYORM_C_API size_t lazyorm_variant_length(const lazyorm_variant_t *v);
 
+/** Returns a newly allocated null-terminated string (caller must free with lazyorm_string_free). */
 LAZYORM_C_API char *lazyorm_variant_to_string(const lazyorm_variant_t *v);
+/** Binary-safe string extraction (preserves embedded NUL bytes). Caller must free with lazyorm_string_free. */
+LAZYORM_C_API char *lazyorm_variant_to_string_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_to_lower_string(const lazyorm_variant_t *v);
 LAZYORM_C_API char *lazyorm_variant_to_upper_string(const lazyorm_variant_t *v);
 LAZYORM_C_API char *lazyorm_variant_trim(const lazyorm_variant_t *v);
@@ -99,10 +102,13 @@ LAZYORM_C_API void lazyorm_row_destroy(lazyorm_row_t *row);
 LAZYORM_C_API lazyorm_status_t lazyorm_row_set(lazyorm_row_t *row, const char *key, const lazyorm_variant_t *value);
 LAZYORM_C_API lazyorm_status_t lazyorm_row_set_variant_key(lazyorm_row_t *row, const lazyorm_variant_t *key, const lazyorm_variant_t *value);
 LAZYORM_C_API lazyorm_status_t lazyorm_row_remove(lazyorm_row_t *row, const char *key);
+LAZYORM_C_API lazyorm_status_t lazyorm_row_remove_variant_key(lazyorm_row_t *row, const lazyorm_variant_t *key);
 LAZYORM_C_API void lazyorm_row_clear(lazyorm_row_t *row);
 LAZYORM_C_API size_t lazyorm_row_size(const lazyorm_row_t *row);
 LAZYORM_C_API bool lazyorm_row_contains(const lazyorm_row_t *row, const char *key);
+LAZYORM_C_API bool lazyorm_row_contains_variant_key(const lazyorm_row_t *row, const lazyorm_variant_t *key);
 LAZYORM_C_API lazyorm_variant_t *lazyorm_row_get(const lazyorm_row_t *row, const char *key);
+LAZYORM_C_API lazyorm_variant_t *lazyorm_row_get_variant_key(const lazyorm_row_t *row, const lazyorm_variant_t *key);
 LAZYORM_C_API lazyorm_status_t lazyorm_row_entry_at(const lazyorm_row_t *row, size_t index,
                                                     lazyorm_variant_t **out_key,
                                                     lazyorm_variant_t **out_value);

@@ -30,6 +30,7 @@ LAZYORM_C_API lazyorm_query_type_t lazyorm_query_type(const lazyorm_query_t *q);
 
 /* Properties & Batch Properties */
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_property(lazyorm_query_t *q, const char *key, const lazyorm_variant_t *value);
+LAZYORM_C_API lazyorm_status_t lazyorm_query_set_property_variant(lazyorm_query_t *q, const lazyorm_variant_t *key, const lazyorm_variant_t *value);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_add_property_key(lazyorm_query_t *q, const char *key);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_property_keys(lazyorm_query_t *q, const char *const *keys, size_t count);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_properties_row(lazyorm_query_t *q, const lazyorm_row_t *row);
@@ -43,6 +44,7 @@ LAZYORM_C_API char *lazyorm_query_primary_key(const lazyorm_query_t *q);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_unique_keys(lazyorm_query_t *q, const char *const *keys, size_t count);
 LAZYORM_C_API char **lazyorm_query_unique_keys(const lazyorm_query_t *q, size_t *out_count);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_count_props(lazyorm_query_t *q, const lazyorm_variant_t *const *props, size_t count);
+LAZYORM_C_API lazyorm_list_t *lazyorm_query_count_props(const lazyorm_query_t *q);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_enable_distinct_select(lazyorm_query_t *q, bool distinct);
 
 /* WHERE & HAVING */
@@ -59,10 +61,17 @@ LAZYORM_C_API lazyorm_filter_t *lazyorm_query_get_filter(const lazyorm_query_t *
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_order_desc(lazyorm_query_t *q, bool desc);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_order_asc(lazyorm_query_t *q, bool asc);
 
-/* SQL Rendering */
+/* SQL Rendering
+ * Note: lazyorm_query_to_sql, lazyorm_query_to_sql_trimmed, and
+ * lazyorm_query_build_parameterized require a concrete DBMS builder; on a
+ * generic query (LAZYORM_KIND_GENERIC) or when SQL generation fails (empty SQL),
+ * they return NULL and set lazyorm_last_error(). Use *_for_dbms for generic queries.
+ * Returned char* must be freed with lazyorm_string_free().
+ */
 LAZYORM_C_API char *lazyorm_query_to_sql(const lazyorm_query_t *q);
 LAZYORM_C_API char *lazyorm_query_to_sql_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_t dbms);
 LAZYORM_C_API char *lazyorm_query_to_sql_trimmed(const lazyorm_query_t *q);
+LAZYORM_C_API char *lazyorm_query_to_sql_trimmed_for_dbms(const lazyorm_query_t *q, lazyorm_dbms_type_t dbms);
 LAZYORM_C_API char *lazyorm_trim_consecutive_spaces(const char *sql);
 
 /* Parameterized Query Generation */

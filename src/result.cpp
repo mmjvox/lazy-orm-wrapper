@@ -1,4 +1,5 @@
 #include "internal.hpp"
+#include "lazyorm_c/core.h"
 #include "lazyorm_c/result.h"
 
 extern "C" {
@@ -33,8 +34,8 @@ size_t lazyorm_result_row_size(const lazyorm_result_row_t *row) {
 
 lazyorm_status_t lazyorm_result_row_insert(lazyorm_result_row_t *row, const char *key, const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([row, key, value]() {
-        if (!row) return LAZYORM_ERR_NULL_HANDLE;
-        if (!key) return LAZYORM_ERR_INVALID_ARG;
+        if (!row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result row handle");
+        if (!key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null result row key");
         row->value.insert(std::string(key), value ? value->value : LazyOrm::DbVariant{});
         return LAZYORM_OK;
     });
@@ -114,9 +115,11 @@ lazyorm_query_state_t lazyorm_result_query_state(const lazyorm_result_t *res) {
 
 lazyorm_status_t lazyorm_result_set_query_state(lazyorm_result_t *res, lazyorm_query_state_t state) {
     return lazyorm_wrap::guard_status([res, state]() {
-        if (!res) return LAZYORM_ERR_NULL_HANDLE;
+        if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
         LazyOrm::QueryState qs;
-        if (!lazyorm_wrap::to_query_state(state, qs)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_query_state(state, qs)) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid query state");
+        }
         res->value.setQueryState(qs);
         return LAZYORM_OK;
     });
@@ -140,7 +143,7 @@ char *lazyorm_result_error_message(const lazyorm_result_t *res) {
 
 lazyorm_status_t lazyorm_result_set_error(lazyorm_result_t *res, const char *message) {
     return lazyorm_wrap::guard_status([res, message]() {
-        if (!res) return LAZYORM_ERR_NULL_HANDLE;
+        if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
         res->value.setError(message ? std::string(message) : std::string());
         return LAZYORM_OK;
     });
@@ -152,7 +155,7 @@ size_t lazyorm_result_affected_rows(const lazyorm_result_t *res) {
 
 lazyorm_status_t lazyorm_result_set_affected_rows(lazyorm_result_t *res, size_t count) {
     return lazyorm_wrap::guard_status([res, count]() {
-        if (!res) return LAZYORM_ERR_NULL_HANDLE;
+        if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
         res->value.setAffectedRows(count);
         return LAZYORM_OK;
     });
@@ -164,7 +167,7 @@ uint64_t lazyorm_result_insert_id(const lazyorm_result_t *res) {
 
 lazyorm_status_t lazyorm_result_set_insert_id(lazyorm_result_t *res, uint64_t insert_id) {
     return lazyorm_wrap::guard_status([res, insert_id]() {
-        if (!res) return LAZYORM_ERR_NULL_HANDLE;
+        if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
         res->value.setInsertId(static_cast<unsigned long long>(insert_id));
         return LAZYORM_OK;
     });
@@ -188,14 +191,44 @@ char *lazyorm_result_column_name(const lazyorm_result_t *res, size_t index) {
     });
 }
 
+char **lazyorm_result_column_names(const lazyorm_result_t *res, size_t *out_count) {
+    if (out_count) *out_count = 0;
+    return lazyorm_wrap::guard_ptr<char *>([res, out_count]() -> char ** {
+        if (!res) {
+            lazyorm_wrap::set_last_error("Null result handle");
+            return nullptr;
+        }
+        const auto cols = res->value.columnNames();
+        if (out_count) *out_count = cols.size();
+        if (cols.empty()) {
+            return nullptr;
+        }
+        char **arr = static_cast<char **>(std::calloc(cols.size(), sizeof(char *)));
+        if (!arr) {
+            if (out_count) *out_count = 0;
+            lazyorm_wrap::set_last_error("Out of memory allocating column names array");
+            return nullptr;
+        }
+        for (size_t i = 0; i < cols.size(); ++i) {
+            arr[i] = lazyorm_wrap::dup_cstr(cols[i]);
+            if (!arr[i]) {
+                lazyorm_string_array_free(arr, i);
+                if (out_count) *out_count = 0;
+                return nullptr;
+            }
+        }
+        return arr;
+    });
+}
+
 lazyorm_status_t lazyorm_result_set_column_names(lazyorm_result_t *res, const char *const *names, size_t count) {
     return lazyorm_wrap::guard_status([res, names, count]() {
-        if (!res) return LAZYORM_ERR_NULL_HANDLE;
-        if (count > 0 && !names) return LAZYORM_ERR_INVALID_ARG;
+        if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
+        if (count > 0 && !names) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null column names array");
         std::vector<std::string> cols;
         cols.reserve(count);
         for (size_t i = 0; i < count; ++i) {
-            if (!names[i]) return LAZYORM_ERR_INVALID_ARG;
+            if (!names[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null column name element");
             cols.emplace_back(names[i]);
         }
         res->value.setColumnNames(cols);
@@ -221,9 +254,18 @@ lazyorm_result_row_t *lazyorm_result_row_at(const lazyorm_result_t *res, size_t 
     });
 }
 
+lazyorm_status_t lazyorm_result_set_row_at(lazyorm_result_t *res, size_t index, const lazyorm_result_row_t *row) {
+    return lazyorm_wrap::guard_status([res, index, row]() {
+        if (!res || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result or row handle");
+        if (index >= res->value.size()) return lazyorm_wrap::fail_status(LAZYORM_ERR_OUT_OF_RANGE, "Row index out of range");
+        res->value[index] = row->value;
+        return LAZYORM_OK;
+    });
+}
+
 lazyorm_status_t lazyorm_result_push_row(lazyorm_result_t *res, const lazyorm_result_row_t *row) {
     return lazyorm_wrap::guard_status([res, row]() {
-        if (!res || !row) return LAZYORM_ERR_NULL_HANDLE;
+        if (!res || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result or row handle");
         res->value.push_back(row->value);
         return LAZYORM_OK;
     });
@@ -235,7 +277,7 @@ void lazyorm_result_clear(lazyorm_result_t *res) {
 
 lazyorm_status_t lazyorm_result_resize(lazyorm_result_t *res, size_t count) {
     return lazyorm_wrap::guard_status([res, count]() {
-        if (!res) return LAZYORM_ERR_NULL_HANDLE;
+        if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
         res->value.resize(count);
         return LAZYORM_OK;
     });

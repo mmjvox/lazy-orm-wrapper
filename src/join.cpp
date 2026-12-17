@@ -41,7 +41,9 @@ void lazyorm_join_destroy(lazyorm_join_t *join) {
 
 lazyorm_status_t lazyorm_join_set_primary(lazyorm_join_t *join, const lazyorm_query_t *primary) {
     return lazyorm_wrap::guard_status([join, primary]() {
-        if (!join || !join->ptr || !primary || !primary->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!join || !join->ptr || !primary || !primary->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null join or primary query handle");
+        }
         (*join->ptr)[LazyOrm::Primary] = LazyOrm::LazyOrm(*primary->ptr);
         return LAZYORM_OK;
     });
@@ -64,10 +66,16 @@ lazyorm_status_t lazyorm_join_add(lazyorm_join_t *join,
                                   const char *joined_column,
                                   const char *primary_column) {
     return lazyorm_wrap::guard_status([join, role, joined_query, joined_column, primary_column]() {
-        if (!join || !join->ptr || !joined_query || !joined_query->ptr) return LAZYORM_ERR_NULL_HANDLE;
-        if (!joined_column || !primary_column) return LAZYORM_ERR_INVALID_ARG;
+        if (!join || !join->ptr || !joined_query || !joined_query->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null join or query handle");
+        }
+        if (!joined_column || !primary_column) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null join column name");
+        }
         LazyOrm::JoinRole jr;
-        if (!lazyorm_wrap::to_join_role(role, jr)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_join_role(role, jr)) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid join role");
+        }
         (*join->ptr)[LazyOrm::Joins].emplace_back(
             jr,
             LazyOrm::LazyOrm(*joined_query->ptr),
@@ -88,11 +96,14 @@ lazyorm_status_t lazyorm_join_entry_at(const lazyorm_join_t *join,
                                        lazyorm_query_t **out_joined_query,
                                        char **out_joined_column,
                                        char **out_primary_column) {
+    if (out_joined_query) *out_joined_query = nullptr;
+    if (out_joined_column) *out_joined_column = nullptr;
+    if (out_primary_column) *out_primary_column = nullptr;
     return lazyorm_wrap::guard_status(
         [join, index, out_role, out_joined_query, out_joined_column, out_primary_column]() {
-            if (!join || !join->ptr) return LAZYORM_ERR_NULL_HANDLE;
+            if (!join || !join->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null join handle");
             const auto &vec = (*join->ptr)[LazyOrm::Joins];
-            if (index >= vec.size()) return LAZYORM_ERR_OUT_OF_RANGE;
+            if (index >= vec.size()) return lazyorm_wrap::fail_status(LAZYORM_ERR_OUT_OF_RANGE, "Join entry index out of range");
             const auto &entry = vec[index];
 
             std::unique_ptr<lazyorm_query> q_guard;
@@ -135,7 +146,12 @@ char *lazyorm_join_to_sql(const lazyorm_join_t *join) {
             lazyorm_wrap::set_last_error("Null join handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(join->ptr->queryString());
+        const std::string sql = join->ptr->queryString();
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("Join SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -145,7 +161,12 @@ char *lazyorm_join_to_sql_trimmed(const lazyorm_join_t *join) {
             lazyorm_wrap::set_last_error("Null join handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(join->ptr->query_with_trim_consecutive_spaces());
+        const std::string sql = join->ptr->query_with_trim_consecutive_spaces();
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("Join SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 

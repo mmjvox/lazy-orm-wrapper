@@ -21,13 +21,15 @@ if(NOT TARGET lazyorm::lazyorm AND NOT TARGET lazyorm)
                 "-DLAZYORM_WRAPPER_USE_INSTALLED_LAZYORM=ON to use an installed lazyorm package.")
         endif()
         if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/lazy-variant/CMakeLists.txt")
-            find_package(lazyvariant CONFIG QUIET)
-            if(NOT lazyvariant_FOUND)
-                message(FATAL_ERROR
-                    "Bundled lazy-variant submodule is missing or uninitialized at "
-                    "'${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/lazy-variant'. "
-                    "Run 'git submodule update --init --recursive'.")
-            endif()
+            message(FATAL_ERROR
+                "Bundled lazy-variant submodule is missing or uninitialized at "
+                "'${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/lazy-variant'. "
+                "Run 'git submodule update --init --recursive'.")
+        endif()
+        if(NOT TARGET lazyvariant::lazyvariant AND NOT TARGET lazyvariant)
+            message(STATUS "Using bundled external/lazy-orm-cpp/lazy-variant submodule")
+            add_subdirectory(external/lazy-orm-cpp/lazy-variant _lazyvariant_submodule)
+            target_compile_definitions(lazyvariant PRIVATE $<$<CONFIG:Debug>:DEBUG_MODE>)
         endif()
         message(STATUS "Using bundled external/lazy-orm-cpp submodule")
         add_subdirectory(external/lazy-orm-cpp)

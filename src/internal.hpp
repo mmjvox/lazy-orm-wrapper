@@ -110,6 +110,11 @@ void set_last_error(const std::string &msg) noexcept;
 void clear_last_error() noexcept;
 const char *get_last_error() noexcept;
 
+inline lazyorm_status_t fail_status(lazyorm_status_t code, const char *msg) noexcept {
+    set_last_error(msg ? msg : "Operation failed");
+    return code;
+}
+
 inline char *dup_cstr(const std::string &s) noexcept {
     const size_t len = s.size();
     char *out = static_cast<char *>(std::malloc(len + 1));

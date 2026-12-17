@@ -43,10 +43,12 @@ LAZYORM_C_API lazyorm_status_t lazyorm_result_set_insert_id(lazyorm_result_t *re
 
 LAZYORM_C_API size_t lazyorm_result_columns_size(const lazyorm_result_t *res);
 LAZYORM_C_API char *lazyorm_result_column_name(const lazyorm_result_t *res, size_t index);
+LAZYORM_C_API char **lazyorm_result_column_names(const lazyorm_result_t *res, size_t *out_count);
 LAZYORM_C_API lazyorm_status_t lazyorm_result_set_column_names(lazyorm_result_t *res, const char *const *names, size_t count);
 
 LAZYORM_C_API size_t lazyorm_result_row_count(const lazyorm_result_t *res);
 LAZYORM_C_API lazyorm_result_row_t *lazyorm_result_row_at(const lazyorm_result_t *res, size_t index);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_set_row_at(lazyorm_result_t *res, size_t index, const lazyorm_result_row_t *row);
 LAZYORM_C_API lazyorm_status_t lazyorm_result_push_row(lazyorm_result_t *res, const lazyorm_result_row_t *row);
 LAZYORM_C_API void lazyorm_result_clear(lazyorm_result_t *res);
 LAZYORM_C_API lazyorm_status_t lazyorm_result_resize(lazyorm_result_t *res, size_t count);

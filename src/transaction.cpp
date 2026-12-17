@@ -126,7 +126,9 @@ lazyorm_transaction_t *lazyorm_transaction_to_generic(const lazyorm_transaction_
 
 lazyorm_status_t lazyorm_transaction_assign(lazyorm_transaction_t *dst, const lazyorm_transaction_t *src) {
     return lazyorm_wrap::guard_status([dst, src]() {
-        if (!dst || !dst->ptr || !src || !src->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!dst || !dst->ptr || !src || !src->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null transaction handle");
+        }
         assign_tx_obj(dst, *src->ptr);
         return LAZYORM_OK;
     });
@@ -142,7 +144,9 @@ lazyorm_builder_kind_t lazyorm_transaction_kind(const lazyorm_transaction_t *tx)
 
 lazyorm_status_t lazyorm_transaction_append(lazyorm_transaction_t *tx, const lazyorm_query_t *query) {
     return lazyorm_wrap::guard_status([tx, query]() {
-        if (!tx || !tx->ptr || !query || !query->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!tx || !tx->ptr || !query || !query->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null transaction or query handle");
+        }
         tx->ptr->append(LazyOrm::LazyOrm(*query->ptr));
         return LAZYORM_OK;
     });
@@ -173,7 +177,17 @@ char *lazyorm_transaction_to_sql(const lazyorm_transaction_t *tx) {
             lazyorm_wrap::set_last_error("Null transaction handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(tx->ptr->queryString());
+        if (tx->kind == LAZYORM_KIND_GENERIC) {
+            lazyorm_wrap::set_last_error(
+                "Generic transaction requires an explicit DBMS; use lazyorm_transaction_to_sql_for_dbms or convert to a concrete backend");
+            return nullptr;
+        }
+        const std::string sql = tx->ptr->queryString();
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("Transaction SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -188,7 +202,12 @@ char *lazyorm_transaction_to_sql_for_dbms(const lazyorm_transaction_t *tx, lazyo
             lazyorm_wrap::set_last_error("Invalid DBMS type");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(to_lazy_transaction(tx).queryString(target));
+        const std::string sql = to_lazy_transaction(tx).queryString(target);
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("Transaction SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -198,7 +217,17 @@ char *lazyorm_transaction_to_sql_without_beginning(const lazyorm_transaction_t *
             lazyorm_wrap::set_last_error("Null transaction handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(tx->ptr->queryStringWithoutBegining());
+        if (tx->kind == LAZYORM_KIND_GENERIC) {
+            lazyorm_wrap::set_last_error(
+                "Generic transaction requires an explicit DBMS; use lazyorm_transaction_to_sql_without_beginning_for_dbms or convert to a concrete backend");
+            return nullptr;
+        }
+        const std::string sql = tx->ptr->queryStringWithoutBegining();
+        if (sql.empty() && !tx->ptr->queries().empty()) {
+            lazyorm_wrap::set_last_error("Transaction SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -213,7 +242,12 @@ char *lazyorm_transaction_to_sql_without_beginning_for_dbms(const lazyorm_transa
             lazyorm_wrap::set_last_error("Invalid DBMS type");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(to_lazy_transaction(tx).queryStringWithoutBegining(target));
+        const std::string sql = to_lazy_transaction(tx).queryStringWithoutBegining(target);
+        if (sql.empty() && !tx->ptr->queries().empty()) {
+            lazyorm_wrap::set_last_error("Transaction SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -223,7 +257,17 @@ char *lazyorm_transaction_to_sql_trimmed(lazyorm_transaction_t *tx) {
             lazyorm_wrap::set_last_error("Null transaction handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(tx->ptr->query_with_trim_consecutive_spaces());
+        if (tx->kind == LAZYORM_KIND_GENERIC) {
+            lazyorm_wrap::set_last_error(
+                "Generic transaction requires an explicit DBMS; use lazyorm_transaction_to_sql_trimmed_for_dbms or convert to a concrete backend");
+            return nullptr;
+        }
+        const std::string sql = tx->ptr->query_with_trim_consecutive_spaces();
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("Transaction SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 
@@ -238,7 +282,12 @@ char *lazyorm_transaction_to_sql_trimmed_for_dbms(const lazyorm_transaction_t *t
             lazyorm_wrap::set_last_error("Invalid DBMS type");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(to_lazy_transaction(tx).query_with_trim_consecutive_spaces(target));
+        const std::string sql = to_lazy_transaction(tx).query_with_trim_consecutive_spaces(target);
+        if (sql.empty()) {
+            lazyorm_wrap::set_last_error("Transaction SQL generation failed (empty SQL produced)");
+            return nullptr;
+        }
+        return lazyorm_wrap::dup_cstr(sql);
     });
 }
 

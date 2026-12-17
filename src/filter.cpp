@@ -157,7 +157,8 @@ void lazyorm_where_destroy(lazyorm_where_t *wf) {
 
 lazyorm_status_t lazyorm_where_append_tokens(lazyorm_where_t *wf, const lazyorm_variant_t *const *tokens, size_t count) {
     return lazyorm_wrap::guard_status([wf, tokens, count]() {
-        if (!wf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!wf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null where filter handle");
+        if (count > 0 && !tokens) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null tokens array");
         wf->value.append(collect_tokens(tokens, count));
         return LAZYORM_OK;
     });
@@ -165,7 +166,11 @@ lazyorm_status_t lazyorm_where_append_tokens(lazyorm_where_t *wf, const lazyorm_
 
 lazyorm_status_t lazyorm_where_append_nested(lazyorm_where_t *wf, const lazyorm_where_t *const *filters, size_t count) {
     return lazyorm_wrap::guard_status([wf, filters, count]() {
-        if (!wf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!wf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null where filter handle");
+        if (count > 0 && !filters) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter array");
+        for (size_t i = 0; i < count; ++i) {
+            if (!filters[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter element");
+        }
         wf->value.append(collect_nested_filters<lazyorm_where_t, LazyOrm::WhereFilter>(filters, count));
         return LAZYORM_OK;
     });
@@ -173,15 +178,20 @@ lazyorm_status_t lazyorm_where_append_nested(lazyorm_where_t *wf, const lazyorm_
 
 lazyorm_status_t lazyorm_where_append_filter(lazyorm_where_t *wf, const lazyorm_where_t *other) {
     return lazyorm_wrap::guard_status([wf, other]() {
-        if (!wf || !other) return LAZYORM_ERR_NULL_HANDLE;
-        wf->value = other->value;
+        if (!wf || !other) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null where filter handle");
+        LazyOrm::WhereFilter copy(other->value);
+        wf->value = copy;
         return LAZYORM_OK;
     });
 }
 
 lazyorm_status_t lazyorm_where_set_nested(lazyorm_where_t *wf, const lazyorm_where_t *const *filters, size_t count) {
     return lazyorm_wrap::guard_status([wf, filters, count]() {
-        if (!wf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!wf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null where filter handle");
+        if (count > 0 && !filters) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter array");
+        for (size_t i = 0; i < count; ++i) {
+            if (!filters[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter element");
+        }
         wf->value.setWhereFilterVector(collect_nested_filters<lazyorm_where_t, LazyOrm::WhereFilter>(filters, count));
         return LAZYORM_OK;
     });
@@ -189,7 +199,7 @@ lazyorm_status_t lazyorm_where_set_nested(lazyorm_where_t *wf, const lazyorm_whe
 
 lazyorm_status_t lazyorm_where_clear(lazyorm_where_t *wf) {
     return lazyorm_wrap::guard_status([wf]() {
-        if (!wf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!wf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null where filter handle");
         wf->value.setWhereFilterVector({});
         return LAZYORM_OK;
     });
@@ -333,6 +343,16 @@ lazyorm_having_t *lazyorm_having_from_where(const lazyorm_where_t *wf) {
     });
 }
 
+lazyorm_where_t *lazyorm_having_to_where(const lazyorm_having_t *hf) {
+    return lazyorm_wrap::guard_ptr<lazyorm_where_t>([hf]() -> lazyorm_where_t * {
+        if (!hf) {
+            lazyorm_wrap::set_last_error("Null having filter handle");
+            return nullptr;
+        }
+        return new lazyorm_where{static_cast<const LazyOrm::WhereFilter &>(hf->value)};
+    });
+}
+
 lazyorm_having_t *lazyorm_having_clone(const lazyorm_having_t *src) {
     return clone_where_like<lazyorm_having_t, LazyOrm::HavingFilter>(src);
 }
@@ -343,7 +363,8 @@ void lazyorm_having_destroy(lazyorm_having_t *hf) {
 
 lazyorm_status_t lazyorm_having_append_tokens(lazyorm_having_t *hf, const lazyorm_variant_t *const *tokens, size_t count) {
     return lazyorm_wrap::guard_status([hf, tokens, count]() {
-        if (!hf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!hf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null having filter handle");
+        if (count > 0 && !tokens) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null tokens array");
         hf->value.append(collect_tokens(tokens, count));
         return LAZYORM_OK;
     });
@@ -351,7 +372,11 @@ lazyorm_status_t lazyorm_having_append_tokens(lazyorm_having_t *hf, const lazyor
 
 lazyorm_status_t lazyorm_having_append_nested(lazyorm_having_t *hf, const lazyorm_having_t *const *filters, size_t count) {
     return lazyorm_wrap::guard_status([hf, filters, count]() {
-        if (!hf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!hf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null having filter handle");
+        if (count > 0 && !filters) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter array");
+        for (size_t i = 0; i < count; ++i) {
+            if (!filters[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter element");
+        }
         hf->value.append(collect_nested_filters<lazyorm_having_t, LazyOrm::WhereFilter>(filters, count));
         return LAZYORM_OK;
     });
@@ -359,15 +384,20 @@ lazyorm_status_t lazyorm_having_append_nested(lazyorm_having_t *hf, const lazyor
 
 lazyorm_status_t lazyorm_having_append_filter(lazyorm_having_t *hf, const lazyorm_having_t *other) {
     return lazyorm_wrap::guard_status([hf, other]() {
-        if (!hf || !other) return LAZYORM_ERR_NULL_HANDLE;
-        hf->value = other->value;
+        if (!hf || !other) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null having filter handle");
+        LazyOrm::HavingFilter copy(other->value);
+        hf->value = copy;
         return LAZYORM_OK;
     });
 }
 
 lazyorm_status_t lazyorm_having_set_nested(lazyorm_having_t *hf, const lazyorm_having_t *const *filters, size_t count) {
     return lazyorm_wrap::guard_status([hf, filters, count]() {
-        if (!hf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!hf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null having filter handle");
+        if (count > 0 && !filters) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter array");
+        for (size_t i = 0; i < count; ++i) {
+            if (!filters[i]) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null nested filter element");
+        }
         hf->value.setWhereFilterVector(collect_nested_filters<lazyorm_having_t, LazyOrm::WhereFilter>(filters, count));
         return LAZYORM_OK;
     });
@@ -375,7 +405,7 @@ lazyorm_status_t lazyorm_having_set_nested(lazyorm_having_t *hf, const lazyorm_h
 
 lazyorm_status_t lazyorm_having_clear(lazyorm_having_t *hf) {
     return lazyorm_wrap::guard_status([hf]() {
-        if (!hf) return LAZYORM_ERR_NULL_HANDLE;
+        if (!hf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null having filter handle");
         hf->value.setWhereFilterVector({});
         return LAZYORM_OK;
     });
@@ -463,6 +493,16 @@ lazyorm_filter_t *lazyorm_filter_clone(const lazyorm_filter_t *src) {
     });
 }
 
+lazyorm_status_t lazyorm_filter_assign(lazyorm_filter_t *dst, const lazyorm_filter_t *src) {
+    return lazyorm_wrap::guard_status([dst, src]() {
+        if (!dst || !dst->ptr || !src || !src->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
+        }
+        *dst->ptr = *src->ptr;
+        return LAZYORM_OK;
+    });
+}
+
 void lazyorm_filter_destroy(lazyorm_filter_t *filter) {
     delete filter;
 }
@@ -471,14 +511,22 @@ lazyorm_builder_kind_t lazyorm_filter_kind(const lazyorm_filter_t *filter) {
     return filter ? filter->kind : LAZYORM_KIND_GENERIC;
 }
 
+lazyorm_filter_type_t lazyorm_filter_reserved(const lazyorm_filter_t *filter) {
+    return lazyorm_wrap::guard_val<lazyorm_filter_type_t>(LAZYORM_FILTER_NONE, [filter]() {
+        if (!filter || !filter->ptr) return LAZYORM_FILTER_NONE;
+        return static_cast<lazyorm_filter_type_t>(filter->ptr->reservedFilter());
+    });
+}
+
 lazyorm_status_t lazyorm_filter_set_clause(lazyorm_filter_t *filter,
                                            lazyorm_filter_type_t clause,
                                            const lazyorm_variant_t *const *values,
                                            size_t count) {
     return lazyorm_wrap::guard_status([filter, clause, values, count]() {
-        if (!filter || !filter->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
         LazyOrm::Filters f;
-        if (!lazyorm_wrap::to_filter_type(clause, f)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_filter_type(clause, f)) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter clause");
+        if (count > 0 && !values) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null values array");
         auto vec = collect_tokens(values, count);
         if (vec.empty()) {
             filter->ptr->setFilter(f, LazyOrm::FilterVariant{});
@@ -495,9 +543,9 @@ lazyorm_status_t lazyorm_filter_set_scalar(lazyorm_filter_t *filter,
                                            lazyorm_filter_type_t clause,
                                            const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([filter, clause, value]() {
-        if (!filter || !filter->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
         LazyOrm::Filters f;
-        if (!lazyorm_wrap::to_filter_type(clause, f)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_filter_type(clause, f)) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter clause");
         if (!value) {
             filter->ptr->setFilter(f, LazyOrm::FilterVariant{});
         } else {
@@ -515,9 +563,9 @@ lazyorm_status_t lazyorm_filter_append(lazyorm_filter_t *filter,
                                        lazyorm_filter_type_t clause,
                                        const lazyorm_variant_t *value) {
     return lazyorm_wrap::guard_status([filter, clause, value]() {
-        if (!filter || !filter->ptr || !value) return LAZYORM_ERR_NULL_HANDLE;
+        if (!filter || !filter->ptr || !value) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter or value handle");
         LazyOrm::Filters f;
-        if (!lazyorm_wrap::to_filter_type(clause, f)) return LAZYORM_ERR_INVALID_ARG;
+        if (!lazyorm_wrap::to_filter_type(clause, f)) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter clause");
         LazyOrm::DbVariant copy(value->value);
         filter->ptr->appendFilter(f, copy);
         return LAZYORM_OK;
@@ -526,7 +574,7 @@ lazyorm_status_t lazyorm_filter_append(lazyorm_filter_t *filter,
 
 lazyorm_status_t lazyorm_filter_set_desc(lazyorm_filter_t *filter, bool desc) {
     return lazyorm_wrap::guard_status([filter, desc]() {
-        if (!filter || !filter->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
         filter->ptr->setDESC(desc);
         return LAZYORM_OK;
     });
@@ -534,7 +582,7 @@ lazyorm_status_t lazyorm_filter_set_desc(lazyorm_filter_t *filter, bool desc) {
 
 lazyorm_status_t lazyorm_filter_set_asc(lazyorm_filter_t *filter, bool asc) {
     return lazyorm_wrap::guard_status([filter, asc]() {
-        if (!filter || !filter->ptr) return LAZYORM_ERR_NULL_HANDLE;
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
         filter->ptr->setASC(asc);
         return LAZYORM_OK;
     });
