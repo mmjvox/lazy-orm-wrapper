@@ -5,16 +5,32 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 option(LAZYORM_WRAPPER_BUILD_TESTS "Build lazy-orm-wrapper tests" ON)
+option(LAZYORM_WRAPPER_USE_INSTALLED_LAZYORM
+    "Use an installed lazyorm package instead of the bundled external/lazy-orm-cpp submodule" OFF)
 
 if(NOT TARGET lazyorm::lazyorm AND NOT TARGET lazyorm)
-    find_package(lazyorm CONFIG QUIET)
-    if(lazyorm_FOUND)
+    if(LAZYORM_WRAPPER_USE_INSTALLED_LAZYORM)
+        find_package(lazyorm CONFIG REQUIRED)
         message(STATUS "Using installed lazyorm ${lazyorm_VERSION}")
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/CMakeLists.txt")
-        message(STATUS "lazyorm not found; using bundled external/lazy-orm-cpp")
-        add_subdirectory(external/lazy-orm-cpp)
     else()
-        message(FATAL_ERROR "lazyorm not found. Install it and set lazyorm_DIR, or initialize external/lazy-orm-cpp.")
+        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/CMakeLists.txt")
+            message(FATAL_ERROR
+                "Bundled lazy-orm-cpp submodule is missing or uninitialized at "
+                "'${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp'. "
+                "Run 'git submodule update --init --recursive' or configure with "
+                "-DLAZYORM_WRAPPER_USE_INSTALLED_LAZYORM=ON to use an installed lazyorm package.")
+        endif()
+        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/lazy-variant/CMakeLists.txt")
+            find_package(lazyvariant CONFIG QUIET)
+            if(NOT lazyvariant_FOUND)
+                message(FATAL_ERROR
+                    "Bundled lazy-variant submodule is missing or uninitialized at "
+                    "'${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/lazy-variant'. "
+                    "Run 'git submodule update --init --recursive'.")
+            endif()
+        endif()
+        message(STATUS "Using bundled external/lazy-orm-cpp submodule")
+        add_subdirectory(external/lazy-orm-cpp)
     endif()
 endif()
 
