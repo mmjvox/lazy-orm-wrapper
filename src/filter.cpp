@@ -572,6 +572,46 @@ lazyorm_status_t lazyorm_filter_append(lazyorm_filter_t *filter,
     });
 }
 
+lazyorm_status_t lazyorm_filter_set_tagged(lazyorm_filter_t *filter,
+                                           const lazyorm_variant_t *const *values,
+                                           size_t count) {
+    return lazyorm_wrap::guard_status([filter, values, count]() {
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
+        if (count > 0 && !values) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null values array");
+        auto vec = collect_tokens(values, count);
+        filter->ptr->setFilter({LazyOrm::FilterVariant(std::move(vec))});
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_filter_reserve(lazyorm_filter_t *filter, lazyorm_filter_type_t clause) {
+    return lazyorm_wrap::guard_status([filter, clause]() {
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
+        LazyOrm::Filters f;
+        if (!lazyorm_wrap::to_filter_type(clause, f)) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter clause");
+        (*filter->ptr)[f];
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_filter_set_for_reserved(lazyorm_filter_t *filter,
+                                                 const lazyorm_variant_t *const *values,
+                                                 size_t count) {
+    return lazyorm_wrap::guard_status([filter, values, count]() {
+        if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");
+        if (count > 0 && !values) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null values array");
+        auto vec = collect_tokens(values, count);
+        if (vec.empty()) {
+            filter->ptr->setFilterForReserved(LazyOrm::FilterVariant{});
+        } else if (vec.size() == 1) {
+            filter->ptr->setFilterForReserved(LazyOrm::FilterVariant(vec[0]));
+        } else {
+            filter->ptr->setFilterForReserved(LazyOrm::FilterVariant(std::move(vec)));
+        }
+        return LAZYORM_OK;
+    });
+}
+
 lazyorm_status_t lazyorm_filter_set_desc(lazyorm_filter_t *filter, bool desc) {
     return lazyorm_wrap::guard_status([filter, desc]() {
         if (!filter || !filter->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null filter handle");

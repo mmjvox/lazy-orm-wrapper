@@ -24,6 +24,26 @@ lazyorm_result_row_t *lazyorm_result_row_clone(const lazyorm_result_row_t *src) 
     });
 }
 
+lazyorm_status_t lazyorm_result_row_assign(lazyorm_result_row_t *dst, const lazyorm_result_row_t *src) {
+    return lazyorm_wrap::guard_status([dst, src]() {
+        if (!dst || !src) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result row handle");
+        dst->value = src->value;
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_result_row_swap(lazyorm_result_row_t *a, lazyorm_result_row_t *b) {
+    return lazyorm_wrap::guard_status([a, b]() {
+        if (!a || !b) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result row handle");
+        a->value.swap(b->value);
+        return LAZYORM_OK;
+    });
+}
+
+void lazyorm_result_row_clear(lazyorm_result_row_t *row) {
+    if (row) row->value.clear();
+}
+
 void lazyorm_result_row_destroy(lazyorm_result_row_t *row) {
     delete row;
 }
@@ -99,6 +119,22 @@ lazyorm_result_t *lazyorm_result_clone(const lazyorm_result_t *src) {
             return nullptr;
         }
         return new lazyorm_result{src->value};
+    });
+}
+
+lazyorm_status_t lazyorm_result_assign(lazyorm_result_t *dst, const lazyorm_result_t *src) {
+    return lazyorm_wrap::guard_status([dst, src]() {
+        if (!dst || !src) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
+        dst->value = src->value;
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_result_swap(lazyorm_result_t *a, lazyorm_result_t *b) {
+    return lazyorm_wrap::guard_status([a, b]() {
+        if (!a || !b) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
+        a->value.swap(b->value);
+        return LAZYORM_OK;
     });
 }
 
@@ -254,6 +290,16 @@ lazyorm_result_row_t *lazyorm_result_row_at(const lazyorm_result_t *res, size_t 
     });
 }
 
+lazyorm_result_row_t *lazyorm_result_value_at(lazyorm_result_t *res, uint64_t index) {
+    return lazyorm_wrap::guard_ptr<lazyorm_result_row_t>([res, index]() -> lazyorm_result_row_t * {
+        if (!res) {
+            lazyorm_wrap::set_last_error("Null result handle");
+            return nullptr;
+        }
+        return new lazyorm_result_row{res->value.value(static_cast<unsigned long long>(index))};
+    });
+}
+
 lazyorm_status_t lazyorm_result_set_row_at(lazyorm_result_t *res, size_t index, const lazyorm_result_row_t *row) {
     return lazyorm_wrap::guard_status([res, index, row]() {
         if (!res || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result or row handle");
@@ -271,6 +317,23 @@ lazyorm_status_t lazyorm_result_push_row(lazyorm_result_t *res, const lazyorm_re
     });
 }
 
+lazyorm_status_t lazyorm_result_insert_row(lazyorm_result_t *res, size_t index, const lazyorm_result_row_t *row) {
+    return lazyorm_wrap::guard_status([res, index, row]() {
+        if (!res || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result or row handle");
+        if (index > res->value.size()) return lazyorm_wrap::fail_status(LAZYORM_ERR_OUT_OF_RANGE, "Row insert index out of range");
+        res->value.insert(res->value.begin() + static_cast<std::ptrdiff_t>(index), row->value);
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_result_assign_fill(lazyorm_result_t *res, size_t count, const lazyorm_result_row_t *row) {
+    return lazyorm_wrap::guard_status([res, count, row]() {
+        if (!res || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result or row handle");
+        res->value.assign(count, row->value);
+        return LAZYORM_OK;
+    });
+}
+
 void lazyorm_result_clear(lazyorm_result_t *res) {
     if (res) res->value.clear();
 }
@@ -279,6 +342,14 @@ lazyorm_status_t lazyorm_result_resize(lazyorm_result_t *res, size_t count) {
     return lazyorm_wrap::guard_status([res, count]() {
         if (!res) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result handle");
         res->value.resize(count);
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_result_resize_with(lazyorm_result_t *res, size_t count, const lazyorm_result_row_t *row) {
+    return lazyorm_wrap::guard_status([res, count, row]() {
+        if (!res || !row) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null result or row handle");
+        res->value.resize(count, row->value);
         return LAZYORM_OK;
     });
 }

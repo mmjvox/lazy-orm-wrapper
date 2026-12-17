@@ -11,6 +11,9 @@ LAZYORM_C_EXTERN_BEGIN
 
 LAZYORM_C_API lazyorm_result_row_t *lazyorm_result_row_create(void);
 LAZYORM_C_API lazyorm_result_row_t *lazyorm_result_row_clone(const lazyorm_result_row_t *src);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_row_assign(lazyorm_result_row_t *dst, const lazyorm_result_row_t *src);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_row_swap(lazyorm_result_row_t *a, lazyorm_result_row_t *b);
+LAZYORM_C_API void lazyorm_result_row_clear(lazyorm_result_row_t *row);
 LAZYORM_C_API void lazyorm_result_row_destroy(lazyorm_result_row_t *row);
 
 LAZYORM_C_API size_t lazyorm_result_row_size(const lazyorm_result_row_t *row);
@@ -26,6 +29,8 @@ LAZYORM_C_API char *lazyorm_result_row_to_indented_string(const lazyorm_result_r
 
 LAZYORM_C_API lazyorm_result_t *lazyorm_result_create(void);
 LAZYORM_C_API lazyorm_result_t *lazyorm_result_clone(const lazyorm_result_t *src);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_assign(lazyorm_result_t *dst, const lazyorm_result_t *src);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_swap(lazyorm_result_t *a, lazyorm_result_t *b);
 LAZYORM_C_API void lazyorm_result_destroy(lazyorm_result_t *res);
 
 LAZYORM_C_API lazyorm_query_state_t lazyorm_result_query_state(const lazyorm_result_t *res);
@@ -48,10 +53,14 @@ LAZYORM_C_API lazyorm_status_t lazyorm_result_set_column_names(lazyorm_result_t 
 
 LAZYORM_C_API size_t lazyorm_result_row_count(const lazyorm_result_t *res);
 LAZYORM_C_API lazyorm_result_row_t *lazyorm_result_row_at(const lazyorm_result_t *res, size_t index);
+LAZYORM_C_API lazyorm_result_row_t *lazyorm_result_value_at(lazyorm_result_t *res, uint64_t index);
 LAZYORM_C_API lazyorm_status_t lazyorm_result_set_row_at(lazyorm_result_t *res, size_t index, const lazyorm_result_row_t *row);
 LAZYORM_C_API lazyorm_status_t lazyorm_result_push_row(lazyorm_result_t *res, const lazyorm_result_row_t *row);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_insert_row(lazyorm_result_t *res, size_t index, const lazyorm_result_row_t *row);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_assign_fill(lazyorm_result_t *res, size_t count, const lazyorm_result_row_t *row);
 LAZYORM_C_API void lazyorm_result_clear(lazyorm_result_t *res);
 LAZYORM_C_API lazyorm_status_t lazyorm_result_resize(lazyorm_result_t *res, size_t count);
+LAZYORM_C_API lazyorm_status_t lazyorm_result_resize_with(lazyorm_result_t *res, size_t count, const lazyorm_result_row_t *row);
 
 LAZYORM_C_API char *lazyorm_result_to_string(const lazyorm_result_t *res);
 LAZYORM_C_API char *lazyorm_result_to_indented_string(const lazyorm_result_t *res);

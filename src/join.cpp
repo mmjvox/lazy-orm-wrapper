@@ -35,6 +35,16 @@ lazyorm_join_t *lazyorm_join_clone(const lazyorm_join_t *src) {
     });
 }
 
+lazyorm_status_t lazyorm_join_assign(lazyorm_join_t *dst, const lazyorm_join_t *src) {
+    return lazyorm_wrap::guard_status([dst, src]() {
+        if (!dst || !dst->ptr || !src || !src->ptr) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null join handle");
+        }
+        *dst->ptr = *src->ptr;
+        return LAZYORM_OK;
+    });
+}
+
 void lazyorm_join_destroy(lazyorm_join_t *join) {
     delete join;
 }
@@ -193,6 +203,31 @@ char *lazyorm_join_joined_to_string(const lazyorm_join_t *join, size_t index) {
             return nullptr;
         }
         return lazyorm_wrap::dup_cstr(join->ptr->joinedToString(vec[index]));
+    });
+}
+
+char *lazyorm_join_format_joined(const lazyorm_join_t *join,
+                                 lazyorm_join_role_t role,
+                                 const lazyorm_query_t *joined_query,
+                                 const char *joined_column,
+                                 const char *primary_column) {
+    return lazyorm_wrap::guard_ptr<char>([join, role, joined_query, joined_column, primary_column]() -> char * {
+        if (!join || !join->ptr || !joined_query || !joined_query->ptr) {
+            lazyorm_wrap::set_last_error("Null join or query handle");
+            return nullptr;
+        }
+        if (!joined_column || !primary_column) {
+            lazyorm_wrap::set_last_error("Null join column name");
+            return nullptr;
+        }
+        LazyOrm::JoinRole jr;
+        if (!lazyorm_wrap::to_join_role(role, jr)) {
+            lazyorm_wrap::set_last_error("Invalid join role");
+            return nullptr;
+        }
+        LazyOrm::Joined entry(jr, LazyOrm::LazyOrm(*joined_query->ptr),
+                              std::string(joined_column), std::string(primary_column));
+        return lazyorm_wrap::dup_cstr(join->ptr->joinedToString(entry));
     });
 }
 

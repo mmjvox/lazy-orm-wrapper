@@ -16,6 +16,7 @@ LAZYORM_C_EXTERN_BEGIN
 LAZYORM_C_API lazyorm_join_t *lazyorm_join_create_mariadb(void);
 LAZYORM_C_API lazyorm_join_t *lazyorm_join_create_for_dbms(lazyorm_dbms_type_t dbms);
 LAZYORM_C_API lazyorm_join_t *lazyorm_join_clone(const lazyorm_join_t *src);
+LAZYORM_C_API lazyorm_status_t lazyorm_join_assign(lazyorm_join_t *dst, const lazyorm_join_t *src);
 LAZYORM_C_API void lazyorm_join_destroy(lazyorm_join_t *join);
 
 LAZYORM_C_API lazyorm_status_t lazyorm_join_set_primary(lazyorm_join_t *join, const lazyorm_query_t *primary);
@@ -39,6 +40,11 @@ LAZYORM_C_API char *lazyorm_join_to_sql(const lazyorm_join_t *join);
 LAZYORM_C_API char *lazyorm_join_to_sql_trimmed(const lazyorm_join_t *join);
 LAZYORM_C_API char *lazyorm_join_properties_to_joined_string(const lazyorm_join_t *join, const lazyorm_query_t *query);
 LAZYORM_C_API char *lazyorm_join_joined_to_string(const lazyorm_join_t *join, size_t index);
+LAZYORM_C_API char *lazyorm_join_format_joined(const lazyorm_join_t *join,
+                                               lazyorm_join_role_t role,
+                                               const lazyorm_query_t *joined_query,
+                                               const char *joined_column,
+                                               const char *primary_column);
 
 LAZYORM_C_EXTERN_END
 

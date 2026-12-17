@@ -228,6 +228,29 @@ lazyorm_status_t lazyorm_query_set_property_variant(lazyorm_query_t *q, const la
     });
 }
 
+lazyorm_status_t lazyorm_query_subscript_set_property(lazyorm_query_t *q, const char *key, const lazyorm_variant_t *value) {
+    return lazyorm_wrap::guard_status([q, key, value]() {
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        if (!key) return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Null property key");
+        (*q->ptr)[std::string(key)] = value ? value->value : LazyOrm::DbVariant{};
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_variant_t *lazyorm_query_subscript_get_property(lazyorm_query_t *q, const char *key) {
+    return lazyorm_wrap::guard_ptr<lazyorm_variant_t>([q, key]() -> lazyorm_variant_t * {
+        if (!q || !q->ptr) {
+            lazyorm_wrap::set_last_error("Null query handle");
+            return nullptr;
+        }
+        if (!key) {
+            lazyorm_wrap::set_last_error("Null property key");
+            return nullptr;
+        }
+        return new lazyorm_variant{(*q->ptr)[std::string(key)]};
+    });
+}
+
 lazyorm_status_t lazyorm_query_add_property_key(lazyorm_query_t *q, const char *key) {
     return lazyorm_wrap::guard_status([q, key]() {
         if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
@@ -398,6 +421,32 @@ lazyorm_status_t lazyorm_query_set_where(lazyorm_query_t *q, const lazyorm_where
     });
 }
 
+lazyorm_status_t lazyorm_query_append_where(lazyorm_query_t *q, const lazyorm_where_t *wf) {
+    return lazyorm_wrap::guard_status([q, wf]() {
+        if (!q || !q->ptr || !wf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or where handle");
+        (*q->ptr)[LazyOrm::WHERE] = wf->value;
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_query_replace_where(lazyorm_query_t *q, const lazyorm_where_t *wf) {
+    return lazyorm_wrap::guard_status([q, wf]() {
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        auto &target = (*q->ptr)[LazyOrm::WHERE];
+        target.setWhereFilterVector({});
+        if (wf && !wf->value.empty()) {
+            if (!wf->value.nestedWhereFilters().empty()) {
+                target.setWhereFilterVector(wf->value.nestedWhereFilters());
+            } else {
+                for (const auto &group : wf->value.nestedDbVariant()) {
+                    target.append(group);
+                }
+            }
+        }
+        return LAZYORM_OK;
+    });
+}
+
 lazyorm_where_t *lazyorm_query_where(const lazyorm_query_t *q) {
     return lazyorm_wrap::guard_ptr<lazyorm_where_t>([q]() -> lazyorm_where_t * {
         if (!q || !q->ptr) {
@@ -416,6 +465,32 @@ lazyorm_status_t lazyorm_query_set_having(lazyorm_query_t *q, const lazyorm_havi
     });
 }
 
+lazyorm_status_t lazyorm_query_append_having(lazyorm_query_t *q, const lazyorm_having_t *hf) {
+    return lazyorm_wrap::guard_status([q, hf]() {
+        if (!q || !q->ptr || !hf) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query or having handle");
+        (*q->ptr)[LazyOrm::Having::HAVING] = hf->value;
+        return LAZYORM_OK;
+    });
+}
+
+lazyorm_status_t lazyorm_query_replace_having(lazyorm_query_t *q, const lazyorm_having_t *hf) {
+    return lazyorm_wrap::guard_status([q, hf]() {
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        auto &target = (*q->ptr)[LazyOrm::Having::HAVING];
+        target.setWhereFilterVector({});
+        if (hf && !hf->value.empty()) {
+            if (!hf->value.nestedWhereFilters().empty()) {
+                target.setWhereFilterVector(hf->value.nestedWhereFilters());
+            } else {
+                for (const auto &group : hf->value.nestedDbVariant()) {
+                    target.append(group);
+                }
+            }
+        }
+        return LAZYORM_OK;
+    });
+}
+
 lazyorm_having_t *lazyorm_query_having(const lazyorm_query_t *q) {
     return lazyorm_wrap::guard_ptr<lazyorm_having_t>([q]() -> lazyorm_having_t * {
         if (!q || !q->ptr) {
@@ -423,6 +498,18 @@ lazyorm_having_t *lazyorm_query_having(const lazyorm_query_t *q) {
             return nullptr;
         }
         return new lazyorm_having{q->ptr->havingFilter()};
+    });
+}
+
+lazyorm_status_t lazyorm_query_reserve_filter(lazyorm_query_t *q, lazyorm_filter_type_t filter_type) {
+    return lazyorm_wrap::guard_status([q, filter_type]() {
+        if (!q || !q->ptr) return lazyorm_wrap::fail_status(LAZYORM_ERR_NULL_HANDLE, "Null query handle");
+        LazyOrm::Filters f;
+        if (!lazyorm_wrap::to_filter_type(filter_type, f)) {
+            return lazyorm_wrap::fail_status(LAZYORM_ERR_INVALID_ARG, "Invalid filter type");
+        }
+        (*q->ptr)[f];
+        return LAZYORM_OK;
     });
 }
 

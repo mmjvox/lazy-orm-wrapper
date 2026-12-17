@@ -31,6 +31,8 @@ LAZYORM_C_API lazyorm_query_type_t lazyorm_query_type(const lazyorm_query_t *q);
 /* Properties & Batch Properties */
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_property(lazyorm_query_t *q, const char *key, const lazyorm_variant_t *value);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_property_variant(lazyorm_query_t *q, const lazyorm_variant_t *key, const lazyorm_variant_t *value);
+LAZYORM_C_API lazyorm_status_t lazyorm_query_subscript_set_property(lazyorm_query_t *q, const char *key, const lazyorm_variant_t *value);
+LAZYORM_C_API lazyorm_variant_t *lazyorm_query_subscript_get_property(lazyorm_query_t *q, const char *key);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_add_property_key(lazyorm_query_t *q, const char *key);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_property_keys(lazyorm_query_t *q, const char *const *keys, size_t count);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_properties_row(lazyorm_query_t *q, const lazyorm_row_t *row);
@@ -49,11 +51,16 @@ LAZYORM_C_API lazyorm_status_t lazyorm_query_enable_distinct_select(lazyorm_quer
 
 /* WHERE & HAVING */
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_where(lazyorm_query_t *q, const lazyorm_where_t *wf);
+LAZYORM_C_API lazyorm_status_t lazyorm_query_append_where(lazyorm_query_t *q, const lazyorm_where_t *wf);
+LAZYORM_C_API lazyorm_status_t lazyorm_query_replace_where(lazyorm_query_t *q, const lazyorm_where_t *wf);
 LAZYORM_C_API lazyorm_where_t *lazyorm_query_where(const lazyorm_query_t *q);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_having(lazyorm_query_t *q, const lazyorm_having_t *hf);
+LAZYORM_C_API lazyorm_status_t lazyorm_query_append_having(lazyorm_query_t *q, const lazyorm_having_t *hf);
+LAZYORM_C_API lazyorm_status_t lazyorm_query_replace_having(lazyorm_query_t *q, const lazyorm_having_t *hf);
 LAZYORM_C_API lazyorm_having_t *lazyorm_query_having(const lazyorm_query_t *q);
 
 /* Filters (ORDER BY, GROUP BY, LIMIT) */
+LAZYORM_C_API lazyorm_status_t lazyorm_query_reserve_filter(lazyorm_query_t *q, lazyorm_filter_type_t filter_type);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_append_filter(lazyorm_query_t *q, lazyorm_filter_type_t filter_type, const lazyorm_variant_t *value);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_filter_clause(lazyorm_query_t *q, lazyorm_filter_type_t filter_type, const lazyorm_variant_t *const *values, size_t count);
 LAZYORM_C_API lazyorm_status_t lazyorm_query_set_filter(lazyorm_query_t *q, const lazyorm_filter_t *filter);

@@ -87,6 +87,14 @@ LAZYORM_C_API lazyorm_status_t lazyorm_filter_clear_clause(lazyorm_filter_t *fil
 LAZYORM_C_API lazyorm_status_t lazyorm_filter_append(lazyorm_filter_t *filter,
                                                      lazyorm_filter_type_t clause,
                                                      const lazyorm_variant_t *value);
+LAZYORM_C_API lazyorm_status_t lazyorm_filter_set_tagged(lazyorm_filter_t *filter,
+                                                         const lazyorm_variant_t *const *values,
+                                                         size_t count);
+LAZYORM_C_API lazyorm_status_t lazyorm_filter_reserve(lazyorm_filter_t *filter,
+                                                      lazyorm_filter_type_t clause);
+LAZYORM_C_API lazyorm_status_t lazyorm_filter_set_for_reserved(lazyorm_filter_t *filter,
+                                                               const lazyorm_variant_t *const *values,
+                                                               size_t count);
 
 LAZYORM_C_API lazyorm_status_t lazyorm_filter_set_desc(lazyorm_filter_t *filter, bool desc);
 LAZYORM_C_API lazyorm_status_t lazyorm_filter_set_asc(lazyorm_filter_t *filter, bool asc);
