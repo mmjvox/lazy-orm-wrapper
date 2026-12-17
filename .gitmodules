@@ -1,0 +1,4 @@
+[submodule "external/lazy-orm-cpp"]
+	path = external/lazy-orm-cpp
+	url = https://github.com/mmjvox/lazy-orm-cpp.git
+	branch = main
