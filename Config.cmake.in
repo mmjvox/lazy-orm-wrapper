@@ -1,0 +1,8 @@
+@PACKAGE_INIT@
+
+set_and_check(lazy-orm-wrapper_INCLUDE_DIRS "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+
+include("${CMAKE_CURRENT_LIST_DIR}/lazy-orm-wrapperTargets.cmake")
+
+set(lazy-orm-wrapper_LIBRARIES lazy-orm-wrapper::lazy-orm-wrapper)
+check_required_components(lazy-orm-wrapper)

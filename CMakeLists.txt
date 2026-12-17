@@ -1,19 +1,132 @@
-cmake_minimum_required(VERSION 3.10)
-project(lazy-orm-wrapper VERSION 0.0.1 LANGUAGES CXX)
-add_definitions (-Dwrapper_version="${CMAKE_PROJECT_VERSION}")
+cmake_minimum_required(VERSION 3.15)
+project(lazy-orm-wrapper VERSION 1.0.0 LANGUAGES C CXX)
 
-include(CheckIncludeFileCXX)
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
-add_subdirectory(external/lazy-orm-cpp)
+option(LAZYORM_WRAPPER_BUILD_TESTS "Build lazy-orm-wrapper tests" ON)
 
+if(NOT TARGET lazyorm::lazyorm AND NOT TARGET lazyorm)
+    find_package(lazyorm CONFIG QUIET)
+    if(lazyorm_FOUND)
+        message(STATUS "Using installed lazyorm ${lazyorm_VERSION}")
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/lazy-orm-cpp/CMakeLists.txt")
+        message(STATUS "lazyorm not found; using bundled external/lazy-orm-cpp")
+        add_subdirectory(external/lazy-orm-cpp)
+    else()
+        message(FATAL_ERROR "lazyorm not found. Install it and set lazyorm_DIR, or initialize external/lazy-orm-cpp.")
+    endif()
+endif()
+
+if(NOT TARGET lazyorm::lazyorm)
+    if(TARGET lazyorm)
+        add_library(lazyorm::lazyorm ALIAS lazyorm)
+    else()
+        message(FATAL_ERROR "lazyorm target is unavailable")
+    endif()
+endif()
+
+set(LAZYORM_WRAPPER_HEADERS
+    include/lazyorm_c/export.h
+    include/lazyorm_c/types.h
+    include/lazyorm_c/core.h
+    include/lazyorm_c/variant.h
+    include/lazyorm_c/result.h
+    include/lazyorm_c/filter.h
+    include/lazyorm_c/query.h
+    include/lazyorm_c/join.h
+    include/lazyorm_c/transaction.h
+    include/lazyorm_c/lazyorm_c.h
+)
+
+set(LAZYORM_WRAPPER_SOURCES
+    src/internal.hpp
+    src/core.cpp
+    src/variant.cpp
+    src/result.cpp
+    src/filter.cpp
+    src/query.cpp
+    src/raw_query.cpp
+    src/join.cpp
+    src/transaction.cpp
+)
 
 add_library(lazy-orm-wrapper SHARED
-    MariadbLazyWrapper.cpp
-    DbVariantWrapper.cpp
-    Utils.cpp
-    WhereFilterWrapper.cpp)
-set_target_properties(lazy-orm-wrapper PROPERTIES OUTPUT_NAME "lazy-orm-wrapper")
+    ${LAZYORM_WRAPPER_HEADERS}
+    ${LAZYORM_WRAPPER_SOURCES}
+)
+add_library(lazy-orm-wrapper::lazy-orm-wrapper ALIAS lazy-orm-wrapper)
 
-target_link_libraries(lazy-orm-wrapper PRIVATE lazyorm)
+set_target_properties(lazy-orm-wrapper PROPERTIES
+    OUTPUT_NAME "lazy-orm-wrapper"
+    VERSION ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
+)
+
+target_compile_definitions(lazy-orm-wrapper PRIVATE
+    LAZYORM_WRAPPER_BUILDING
+    WRAPPER_VERSION="${PROJECT_VERSION}"
+)
+
+target_include_directories(lazy-orm-wrapper
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+target_link_libraries(lazy-orm-wrapper PRIVATE lazyorm::lazyorm)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(lazy-orm-wrapper PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_options(lazy-orm-wrapper PRIVATE -Wl,--exclude-libs,ALL)
+endif()
+
+if(LAZYORM_WRAPPER_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
+set(LAZYORM_WRAPPER_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/lazy-orm-wrapper")
+
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/Config.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/lazy-orm-wrapperConfig.cmake"
+    INSTALL_DESTINATION "${LAZYORM_WRAPPER_INSTALL_CMAKEDIR}"
+    PATH_VARS CMAKE_INSTALL_INCLUDEDIR
+)
+
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/lazy-orm-wrapperConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
+
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/lazy-orm-wrapperConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/lazy-orm-wrapperConfigVersion.cmake"
+    DESTINATION "${LAZYORM_WRAPPER_INSTALL_CMAKEDIR}"
+)
+
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/lazyorm_c"
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+)
+
+install(TARGETS lazy-orm-wrapper
+    EXPORT lazy-orm-wrapperTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+)
+
+install(EXPORT lazy-orm-wrapperTargets
+    FILE lazy-orm-wrapperTargets.cmake
+    NAMESPACE lazy-orm-wrapper::
+    DESTINATION "${LAZYORM_WRAPPER_INSTALL_CMAKEDIR}"
+)
