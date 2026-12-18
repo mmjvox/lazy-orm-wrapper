@@ -106,6 +106,7 @@ struct lazyorm_raw_resolved_list {
 
 namespace lazyorm_wrap {
 
+void set_last_error(const char *msg) noexcept;
 void set_last_error(const std::string &msg) noexcept;
 void clear_last_error() noexcept;
 const char *get_last_error() noexcept;
@@ -115,7 +116,8 @@ inline lazyorm_status_t fail_status(lazyorm_status_t code, const char *msg) noex
     return code;
 }
 
-inline char *dup_cstr(const std::string &s) noexcept {
+inline char *dup_cstr_n(const std::string &s, size_t *out_length) noexcept {
+    if (out_length) *out_length = 0;
     const size_t len = s.size();
     char *out = static_cast<char *>(std::malloc(len + 1));
     if (!out) {
@@ -126,7 +128,20 @@ inline char *dup_cstr(const std::string &s) noexcept {
         std::memcpy(out, s.data(), len);
     }
     out[len] = '\0';
+    if (out_length) *out_length = len;
     return out;
+}
+
+inline char *dup_cstr(const std::string &s) noexcept {
+    return dup_cstr_n(s, nullptr);
+}
+
+template <typename T>
+inline void destroy_ptr(T *ptr) noexcept {
+    try {
+        delete ptr;
+    } catch (...) {
+    }
 }
 
 template <typename Fn>
@@ -136,6 +151,9 @@ inline lazyorm_status_t guard_status(Fn &&fn) noexcept {
         return fn();
     } catch (const std::exception &e) {
         set_last_error(e.what());
+        return LAZYORM_ERR_EXCEPTION;
+    } catch (const char *msg) {
+        set_last_error(msg ? msg : "Unknown C++ exception");
         return LAZYORM_ERR_EXCEPTION;
     } catch (...) {
         set_last_error("Unknown C++ exception");
@@ -151,6 +169,9 @@ inline T *guard_ptr(Fn &&fn) noexcept {
     } catch (const std::exception &e) {
         set_last_error(e.what());
         return nullptr;
+    } catch (const char *msg) {
+        set_last_error(msg ? msg : "Unknown C++ exception");
+        return nullptr;
     } catch (...) {
         set_last_error("Unknown C++ exception");
         return nullptr;
@@ -165,9 +186,26 @@ inline T guard_val(T fallback, Fn &&fn) noexcept {
     } catch (const std::exception &e) {
         set_last_error(e.what());
         return fallback;
+    } catch (const char *msg) {
+        set_last_error(msg ? msg : "Unknown C++ exception");
+        return fallback;
     } catch (...) {
         set_last_error("Unknown C++ exception");
         return fallback;
+    }
+}
+
+template <typename Fn>
+inline void guard_void(Fn &&fn) noexcept {
+    clear_last_error();
+    try {
+        fn();
+    } catch (const std::exception &e) {
+        set_last_error(e.what());
+    } catch (const char *msg) {
+        set_last_error(msg ? msg : "Unknown C++ exception");
+    } catch (...) {
+        set_last_error("Unknown C++ exception");
     }
 }
 

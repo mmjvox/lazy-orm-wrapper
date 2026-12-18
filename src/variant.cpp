@@ -133,7 +133,7 @@ lazyorm_variant_t *lazyorm_variant_clone(const lazyorm_variant_t *src) {
 }
 
 void lazyorm_variant_destroy(lazyorm_variant_t *v) {
-    delete v;
+    lazyorm_wrap::destroy_ptr(v);
 }
 
 lazyorm_status_t lazyorm_variant_set_null(lazyorm_variant_t *v) {
@@ -351,88 +351,112 @@ char *lazyorm_variant_to_string_n(const lazyorm_variant_t *v, size_t *out_length
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        const std::string s = v->value.toString();
-        char *out = static_cast<char *>(std::malloc(s.size() + 1));
-        if (!out) {
-            lazyorm_wrap::set_last_error("Out of memory allocating string");
-            return nullptr;
-        }
-        if (!s.empty()) {
-            std::memcpy(out, s.data(), s.size());
-        }
-        out[s.size()] = '\0';
-        if (out_length) *out_length = s.size();
-        return out;
+        return lazyorm_wrap::dup_cstr_n(v->value.toString(), out_length);
     });
 }
 
 char *lazyorm_variant_to_lower_string(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_to_lower_string_n(v, nullptr);
+}
+
+char *lazyorm_variant_to_lower_string_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.toLowerString());
+        return lazyorm_wrap::dup_cstr_n(v->value.toLowerString(), out_length);
     });
 }
 
 char *lazyorm_variant_to_upper_string(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_to_upper_string_n(v, nullptr);
+}
+
+char *lazyorm_variant_to_upper_string_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.toUpperString());
+        return lazyorm_wrap::dup_cstr_n(v->value.toUpperString(), out_length);
     });
 }
 
 char *lazyorm_variant_trim(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_trim_n(v, nullptr);
+}
+
+char *lazyorm_variant_trim_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.trim());
+        return lazyorm_wrap::dup_cstr_n(v->value.trim(), out_length);
     });
 }
 
 char *lazyorm_variant_set_quote(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_set_quote_n(v, nullptr);
+}
+
+char *lazyorm_variant_set_quote_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.setQuote());
+        return lazyorm_wrap::dup_cstr_n(v->value.setQuote(), out_length);
     });
 }
 
 char *lazyorm_variant_set_backtick(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_set_backtick_n(v, nullptr);
+}
+
+char *lazyorm_variant_set_backtick_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.setBackTick());
+        return lazyorm_wrap::dup_cstr_n(v->value.setBackTick(), out_length);
     });
 }
 
 char *lazyorm_variant_set_double_quote(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_set_double_quote_n(v, nullptr);
+}
+
+char *lazyorm_variant_set_double_quote_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.setDoubleQuote());
+        return lazyorm_wrap::dup_cstr_n(v->value.setDoubleQuote(), out_length);
     });
 }
 
 char *lazyorm_variant_to_clean_string(const lazyorm_variant_t *v) {
-    return lazyorm_wrap::guard_ptr<char>([v]() -> char * {
+    return lazyorm_variant_to_clean_string_n(v, nullptr);
+}
+
+char *lazyorm_variant_to_clean_string_n(const lazyorm_variant_t *v, size_t *out_length) {
+    if (out_length) *out_length = 0;
+    return lazyorm_wrap::guard_ptr<char>([v, out_length]() -> char * {
         if (!v) {
             lazyorm_wrap::set_last_error("Null variant handle");
             return nullptr;
         }
-        return lazyorm_wrap::dup_cstr(v->value.toCleanString());
+        return lazyorm_wrap::dup_cstr_n(v->value.toCleanString(), out_length);
     });
 }
 
@@ -554,14 +578,15 @@ lazyorm_list_t *lazyorm_list_create(void) {
 
 lazyorm_list_t *lazyorm_list_create_from_array(const lazyorm_variant_t *const *items, size_t count) {
     return lazyorm_wrap::guard_ptr<lazyorm_list_t>([items, count]() {
-        auto *list = new lazyorm_list{};
-        list->value.setList(collect_variants(items, count));
-        return list;
+        auto vec = collect_variants(items, count);
+        auto list = std::make_unique<lazyorm_list>();
+        list->value.setList(std::move(vec));
+        return list.release();
     });
 }
 
 void lazyorm_list_destroy(lazyorm_list_t *list) {
-    delete list;
+    lazyorm_wrap::destroy_ptr(list);
 }
 
 lazyorm_status_t lazyorm_list_set(lazyorm_list_t *list, const lazyorm_variant_t *const *items, size_t count) {
@@ -640,7 +665,7 @@ lazyorm_row_t *lazyorm_row_clone(const lazyorm_row_t *src) {
 }
 
 void lazyorm_row_destroy(lazyorm_row_t *row) {
-    delete row;
+    lazyorm_wrap::destroy_ptr(row);
 }
 
 lazyorm_status_t lazyorm_row_set(lazyorm_row_t *row, const char *key, const lazyorm_variant_t *value) {
@@ -678,11 +703,15 @@ lazyorm_status_t lazyorm_row_remove_variant_key(lazyorm_row_t *row, const lazyor
 }
 
 void lazyorm_row_clear(lazyorm_row_t *row) {
-    if (row) row->value.clear();
+    lazyorm_wrap::guard_void([row]() {
+        if (row) row->value.clear();
+    });
 }
 
 size_t lazyorm_row_size(const lazyorm_row_t *row) {
-    return row ? row->value.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [row]() -> size_t {
+        return row ? row->value.size() : 0;
+    });
 }
 
 bool lazyorm_row_contains(const lazyorm_row_t *row, const char *key) {
@@ -770,7 +799,7 @@ lazyorm_batch_t *lazyorm_batch_clone(const lazyorm_batch_t *src) {
 }
 
 void lazyorm_batch_destroy(lazyorm_batch_t *batch) {
-    delete batch;
+    lazyorm_wrap::destroy_ptr(batch);
 }
 
 lazyorm_status_t lazyorm_batch_append_row(lazyorm_batch_t *batch, const lazyorm_row_t *row) {
@@ -782,11 +811,15 @@ lazyorm_status_t lazyorm_batch_append_row(lazyorm_batch_t *batch, const lazyorm_
 }
 
 void lazyorm_batch_clear(lazyorm_batch_t *batch) {
-    if (batch) batch->value.clear();
+    lazyorm_wrap::guard_void([batch]() {
+        if (batch) batch->value.clear();
+    });
 }
 
 size_t lazyorm_batch_size(const lazyorm_batch_t *batch) {
-    return batch ? batch->value.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [batch]() -> size_t {
+        return batch ? batch->value.size() : 0;
+    });
 }
 
 lazyorm_row_t *lazyorm_batch_row_at(const lazyorm_batch_t *batch, size_t index) {

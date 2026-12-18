@@ -19,21 +19,31 @@ lazyorm_raw_scan_result_t *lazyorm_raw_scan(const char *sql, lazyorm_dbms_type_t
 }
 
 void lazyorm_raw_scan_result_destroy(lazyorm_raw_scan_result_t *scan) {
-    delete scan;
+    lazyorm_wrap::destroy_ptr(scan);
 }
 
 bool lazyorm_raw_scan_result_is_valid(const lazyorm_raw_scan_result_t *scan) {
-    return scan ? scan->value.valid : false;
+    return lazyorm_wrap::guard_val<bool>(false, [scan]() {
+        return scan ? scan->value.valid : false;
+    });
 }
 
 size_t lazyorm_raw_scan_result_token_count(const lazyorm_raw_scan_result_t *scan) {
-    return scan ? scan->value.tokens.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [scan]() -> size_t {
+        return scan ? scan->value.tokens.size() : 0;
+    });
 }
 
 bool lazyorm_raw_scan_result_token_at(const lazyorm_raw_scan_result_t *scan, size_t index, lazyorm_raw_token_t *out_token) {
     return lazyorm_wrap::guard_val<bool>(false, [scan, index, out_token]() {
-        if (!scan || !out_token) return false;
-        if (index >= scan->value.tokens.size()) return false;
+        if (!scan || !out_token) {
+            lazyorm_wrap::set_last_error("Null scan handle or output token pointer");
+            return false;
+        }
+        if (index >= scan->value.tokens.size()) {
+            lazyorm_wrap::set_last_error("Scan token index out of range");
+            return false;
+        }
         const auto &tok = scan->value.tokens[index];
         out_token->position = tok.position;
         out_token->length = tok.length;
@@ -84,11 +94,13 @@ lazyorm_raw_resolved_list_t *lazyorm_raw_resolve_parameters(const lazyorm_row_t 
 }
 
 void lazyorm_raw_resolved_list_destroy(lazyorm_raw_resolved_list_t *list) {
-    delete list;
+    lazyorm_wrap::destroy_ptr(list);
 }
 
 size_t lazyorm_raw_resolved_list_size(const lazyorm_raw_resolved_list_t *list) {
-    return list ? list->value.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [list]() -> size_t {
+        return list ? list->value.size() : 0;
+    });
 }
 
 lazyorm_variant_t *lazyorm_raw_resolved_value_at(const lazyorm_raw_resolved_list_t *list, size_t index) {
@@ -106,8 +118,10 @@ lazyorm_variant_t *lazyorm_raw_resolved_value_at(const lazyorm_raw_resolved_list
 }
 
 bool lazyorm_raw_resolved_from_shorthand_at(const lazyorm_raw_resolved_list_t *list, size_t index) {
-    if (!list || index >= list->value.size()) return false;
-    return list->value[index].fromShorthand;
+    return lazyorm_wrap::guard_val<bool>(false, [list, index]() {
+        if (!list || index >= list->value.size()) return false;
+        return list->value[index].fromShorthand;
+    });
 }
 
 char *lazyorm_raw_render_parameter(const lazyorm_raw_resolved_list_t *list, size_t index) {

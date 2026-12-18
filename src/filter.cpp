@@ -152,7 +152,7 @@ lazyorm_where_t *lazyorm_where_clone(const lazyorm_where_t *src) {
 }
 
 void lazyorm_where_destroy(lazyorm_where_t *wf) {
-    delete wf;
+    lazyorm_wrap::destroy_ptr(wf);
 }
 
 lazyorm_status_t lazyorm_where_append_tokens(lazyorm_where_t *wf, const lazyorm_variant_t *const *tokens, size_t count) {
@@ -241,7 +241,9 @@ char *lazyorm_where_to_postgre_string(const lazyorm_where_t *wf) {
 }
 
 size_t lazyorm_where_nested_count(const lazyorm_where_t *wf) {
-    return wf ? wf->value.nestedWhereFilters().size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [wf]() -> size_t {
+        return wf ? wf->value.nestedWhereFilters().size() : 0;
+    });
 }
 
 lazyorm_where_t *lazyorm_where_nested_at(const lazyorm_where_t *wf, size_t index) {
@@ -260,14 +262,18 @@ lazyorm_where_t *lazyorm_where_nested_at(const lazyorm_where_t *wf, size_t index
 }
 
 size_t lazyorm_where_token_group_count(const lazyorm_where_t *wf) {
-    return wf ? wf->value.nestedDbVariant().size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [wf]() -> size_t {
+        return wf ? wf->value.nestedDbVariant().size() : 0;
+    });
 }
 
 size_t lazyorm_where_token_group_size(const lazyorm_where_t *wf, size_t group_index) {
-    if (!wf) return 0;
-    const auto &groups = wf->value.nestedDbVariant();
-    if (group_index >= groups.size()) return 0;
-    return groups[group_index].size();
+    return lazyorm_wrap::guard_val<size_t>(0, [wf, group_index]() -> size_t {
+        if (!wf) return 0;
+        const auto &groups = wf->value.nestedDbVariant();
+        if (group_index >= groups.size()) return 0;
+        return groups[group_index].size();
+    });
 }
 
 lazyorm_variant_t *lazyorm_where_token_at(const lazyorm_where_t *wf, size_t group_index, size_t token_index) {
@@ -358,7 +364,7 @@ lazyorm_having_t *lazyorm_having_clone(const lazyorm_having_t *src) {
 }
 
 void lazyorm_having_destroy(lazyorm_having_t *hf) {
-    delete hf;
+    lazyorm_wrap::destroy_ptr(hf);
 }
 
 lazyorm_status_t lazyorm_having_append_tokens(lazyorm_having_t *hf, const lazyorm_variant_t *const *tokens, size_t count) {
@@ -504,11 +510,13 @@ lazyorm_status_t lazyorm_filter_assign(lazyorm_filter_t *dst, const lazyorm_filt
 }
 
 void lazyorm_filter_destroy(lazyorm_filter_t *filter) {
-    delete filter;
+    lazyorm_wrap::destroy_ptr(filter);
 }
 
 lazyorm_builder_kind_t lazyorm_filter_kind(const lazyorm_filter_t *filter) {
-    return filter ? filter->kind : LAZYORM_KIND_GENERIC;
+    return lazyorm_wrap::guard_val<lazyorm_builder_kind_t>(LAZYORM_KIND_GENERIC, [filter]() {
+        return filter ? filter->kind : LAZYORM_KIND_GENERIC;
+    });
 }
 
 lazyorm_filter_type_t lazyorm_filter_reserved(const lazyorm_filter_t *filter) {

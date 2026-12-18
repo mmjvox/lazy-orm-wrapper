@@ -59,12 +59,19 @@ LAZYORM_C_API char *lazyorm_variant_to_string(const lazyorm_variant_t *v);
 /** Binary-safe string extraction (preserves embedded NUL bytes). Caller must free with lazyorm_string_free. */
 LAZYORM_C_API char *lazyorm_variant_to_string_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_to_lower_string(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_to_lower_string_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_to_upper_string(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_to_upper_string_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_trim(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_trim_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_set_quote(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_set_quote_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_set_backtick(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_set_backtick_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_set_double_quote(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_set_double_quote_n(const lazyorm_variant_t *v, size_t *out_length);
 LAZYORM_C_API char *lazyorm_variant_to_clean_string(const lazyorm_variant_t *v);
+LAZYORM_C_API char *lazyorm_variant_to_clean_string_n(const lazyorm_variant_t *v, size_t *out_length);
 
 LAZYORM_C_API bool lazyorm_variant_to_bool(const lazyorm_variant_t *v);
 LAZYORM_C_API int64_t lazyorm_variant_to_i64(const lazyorm_variant_t *v);

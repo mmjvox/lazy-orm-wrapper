@@ -41,15 +41,19 @@ lazyorm_status_t lazyorm_result_row_swap(lazyorm_result_row_t *a, lazyorm_result
 }
 
 void lazyorm_result_row_clear(lazyorm_result_row_t *row) {
-    if (row) row->value.clear();
+    lazyorm_wrap::guard_void([row]() {
+        if (row) row->value.clear();
+    });
 }
 
 void lazyorm_result_row_destroy(lazyorm_result_row_t *row) {
-    delete row;
+    lazyorm_wrap::destroy_ptr(row);
 }
 
 size_t lazyorm_result_row_size(const lazyorm_result_row_t *row) {
-    return row ? row->value.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [row]() -> size_t {
+        return row ? row->value.size() : 0;
+    });
 }
 
 lazyorm_status_t lazyorm_result_row_insert(lazyorm_result_row_t *row, const char *key, const lazyorm_variant_t *value) {
@@ -139,7 +143,7 @@ lazyorm_status_t lazyorm_result_swap(lazyorm_result_t *a, lazyorm_result_t *b) {
 }
 
 void lazyorm_result_destroy(lazyorm_result_t *res) {
-    delete res;
+    lazyorm_wrap::destroy_ptr(res);
 }
 
 lazyorm_query_state_t lazyorm_result_query_state(const lazyorm_result_t *res) {
@@ -186,7 +190,9 @@ lazyorm_status_t lazyorm_result_set_error(lazyorm_result_t *res, const char *mes
 }
 
 size_t lazyorm_result_affected_rows(const lazyorm_result_t *res) {
-    return res ? res->value.affectedRows() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [res]() -> size_t {
+        return res ? res->value.affectedRows() : 0;
+    });
 }
 
 lazyorm_status_t lazyorm_result_set_affected_rows(lazyorm_result_t *res, size_t count) {
@@ -198,7 +204,9 @@ lazyorm_status_t lazyorm_result_set_affected_rows(lazyorm_result_t *res, size_t 
 }
 
 uint64_t lazyorm_result_insert_id(const lazyorm_result_t *res) {
-    return res ? static_cast<uint64_t>(res->value.insertId()) : 0;
+    return lazyorm_wrap::guard_val<uint64_t>(0, [res]() -> uint64_t {
+        return res ? static_cast<uint64_t>(res->value.insertId()) : 0;
+    });
 }
 
 lazyorm_status_t lazyorm_result_set_insert_id(lazyorm_result_t *res, uint64_t insert_id) {
@@ -210,7 +218,9 @@ lazyorm_status_t lazyorm_result_set_insert_id(lazyorm_result_t *res, uint64_t in
 }
 
 size_t lazyorm_result_columns_size(const lazyorm_result_t *res) {
-    return res ? res->value.columnsSize() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [res]() -> size_t {
+        return res ? res->value.columnsSize() : 0;
+    });
 }
 
 char *lazyorm_result_column_name(const lazyorm_result_t *res, size_t index) {
@@ -273,7 +283,9 @@ lazyorm_status_t lazyorm_result_set_column_names(lazyorm_result_t *res, const ch
 }
 
 size_t lazyorm_result_row_count(const lazyorm_result_t *res) {
-    return res ? res->value.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [res]() -> size_t {
+        return res ? res->value.size() : 0;
+    });
 }
 
 lazyorm_result_row_t *lazyorm_result_row_at(const lazyorm_result_t *res, size_t index) {
@@ -335,7 +347,9 @@ lazyorm_status_t lazyorm_result_assign_fill(lazyorm_result_t *res, size_t count,
 }
 
 void lazyorm_result_clear(lazyorm_result_t *res) {
-    if (res) res->value.clear();
+    lazyorm_wrap::guard_void([res]() {
+        if (res) res->value.clear();
+    });
 }
 
 lazyorm_status_t lazyorm_result_resize(lazyorm_result_t *res, size_t count) {

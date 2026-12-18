@@ -165,11 +165,13 @@ lazyorm_status_t lazyorm_query_assign(lazyorm_query_t *dst, const lazyorm_query_
 }
 
 void lazyorm_query_destroy(lazyorm_query_t *q) {
-    delete q;
+    lazyorm_wrap::destroy_ptr(q);
 }
 
 lazyorm_builder_kind_t lazyorm_query_kind(const lazyorm_query_t *q) {
-    return q ? q->kind : LAZYORM_KIND_GENERIC;
+    return lazyorm_wrap::guard_val<lazyorm_builder_kind_t>(LAZYORM_KIND_GENERIC, [q]() {
+        return q ? q->kind : LAZYORM_KIND_GENERIC;
+    });
 }
 
 lazyorm_status_t lazyorm_query_set_table_name(lazyorm_query_t *q, const char *table_name) {
@@ -399,9 +401,9 @@ lazyorm_list_t *lazyorm_query_count_props(const lazyorm_query_t *q) {
         auto &mutable_q = const_cast<LazyOrm::AbstractLazy &>(*q->ptr);
         const auto &counts = mutable_q[LazyOrm::COUNT_PROPS];
         std::vector<LazyOrm::DbVariant> vec(counts.begin(), counts.end());
-        auto *list = new lazyorm_list{};
+        auto list = std::make_unique<lazyorm_list>();
         list->value.setList(std::move(vec));
-        return list;
+        return list.release();
     });
 }
 
@@ -761,16 +763,20 @@ lazyorm_parameterized_query_t *lazyorm_query_build_parameterized_for_dbms(const 
  * ========================================================================= */
 
 void lazyorm_parameterized_query_destroy(lazyorm_parameterized_query_t *pq) {
-    delete pq;
+    lazyorm_wrap::destroy_ptr(pq);
 }
 
 const char *lazyorm_parameterized_query_sql(const lazyorm_parameterized_query_t *pq) {
-    if (!pq) return "";
-    return pq->value.sql.c_str();
+    return lazyorm_wrap::guard_val<const char *>("", [pq]() -> const char * {
+        if (!pq) return "";
+        return pq->value.sql.c_str();
+    });
 }
 
 size_t lazyorm_parameterized_query_param_count(const lazyorm_parameterized_query_t *pq) {
-    return pq ? pq->value.params.size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [pq]() -> size_t {
+        return pq ? pq->value.params.size() : 0;
+    });
 }
 
 lazyorm_variant_t *lazyorm_parameterized_query_param_at(const lazyorm_parameterized_query_t *pq, size_t index) {

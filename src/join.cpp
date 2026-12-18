@@ -46,7 +46,7 @@ lazyorm_status_t lazyorm_join_assign(lazyorm_join_t *dst, const lazyorm_join_t *
 }
 
 void lazyorm_join_destroy(lazyorm_join_t *join) {
-    delete join;
+    lazyorm_wrap::destroy_ptr(join);
 }
 
 lazyorm_status_t lazyorm_join_set_primary(lazyorm_join_t *join, const lazyorm_query_t *primary) {
@@ -96,8 +96,10 @@ lazyorm_status_t lazyorm_join_add(lazyorm_join_t *join,
 }
 
 size_t lazyorm_join_count(const lazyorm_join_t *join) {
-    if (!join || !join->ptr) return 0;
-    return (*join->ptr)[LazyOrm::Joins].size();
+    return lazyorm_wrap::guard_val<size_t>(0, [join]() -> size_t {
+        if (!join || !join->ptr) return 0;
+        return (*join->ptr)[LazyOrm::Joins].size();
+    });
 }
 
 lazyorm_status_t lazyorm_join_entry_at(const lazyorm_join_t *join,
@@ -145,9 +147,11 @@ lazyorm_status_t lazyorm_join_entry_at(const lazyorm_join_t *join,
 }
 
 void lazyorm_join_clear(lazyorm_join_t *join) {
-    if (join && join->ptr) {
-        (*join->ptr)[LazyOrm::Joins].clear();
-    }
+    lazyorm_wrap::guard_void([join]() {
+        if (join && join->ptr) {
+            (*join->ptr)[LazyOrm::Joins].clear();
+        }
+    });
 }
 
 char *lazyorm_join_to_sql(const lazyorm_join_t *join) {

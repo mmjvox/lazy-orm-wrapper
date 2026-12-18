@@ -135,11 +135,13 @@ lazyorm_status_t lazyorm_transaction_assign(lazyorm_transaction_t *dst, const la
 }
 
 void lazyorm_transaction_destroy(lazyorm_transaction_t *tx) {
-    delete tx;
+    lazyorm_wrap::destroy_ptr(tx);
 }
 
 lazyorm_builder_kind_t lazyorm_transaction_kind(const lazyorm_transaction_t *tx) {
-    return tx ? tx->kind : LAZYORM_KIND_GENERIC;
+    return lazyorm_wrap::guard_val<lazyorm_builder_kind_t>(LAZYORM_KIND_GENERIC, [tx]() {
+        return tx ? tx->kind : LAZYORM_KIND_GENERIC;
+    });
 }
 
 lazyorm_status_t lazyorm_transaction_append(lazyorm_transaction_t *tx, const lazyorm_query_t *query) {
@@ -153,7 +155,9 @@ lazyorm_status_t lazyorm_transaction_append(lazyorm_transaction_t *tx, const laz
 }
 
 size_t lazyorm_transaction_count(const lazyorm_transaction_t *tx) {
-    return tx && tx->ptr ? tx->ptr->queries().size() : 0;
+    return lazyorm_wrap::guard_val<size_t>(0, [tx]() -> size_t {
+        return tx && tx->ptr ? tx->ptr->queries().size() : 0;
+    });
 }
 
 lazyorm_query_t *lazyorm_transaction_query_at(const lazyorm_transaction_t *tx, size_t index) {

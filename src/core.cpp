@@ -5,21 +5,39 @@ namespace lazyorm_wrap {
 
 namespace {
 thread_local std::string g_last_error;
+thread_local const char *g_fallback_error = nullptr;
 } // namespace
 
-void set_last_error(const std::string &msg) noexcept {
+void set_last_error(const char *msg) noexcept {
+    g_fallback_error = nullptr;
+    const char *text = msg ? msg : "Operation failed";
     try {
-        g_last_error = msg;
+        g_last_error.assign(text);
     } catch (...) {
         g_last_error.clear();
+        g_fallback_error = "Out of memory";
+    }
+}
+
+void set_last_error(const std::string &msg) noexcept {
+    g_fallback_error = nullptr;
+    try {
+        g_last_error.assign(msg.data(), msg.size());
+    } catch (...) {
+        g_last_error.clear();
+        g_fallback_error = "Out of memory";
     }
 }
 
 void clear_last_error() noexcept {
+    g_fallback_error = nullptr;
     g_last_error.clear();
 }
 
 const char *get_last_error() noexcept {
+    if (g_fallback_error) {
+        return g_fallback_error;
+    }
     return g_last_error.c_str();
 }
 
