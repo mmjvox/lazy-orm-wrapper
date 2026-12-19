@@ -56,6 +56,14 @@ int main(void) {
     size_t bin_len = 0;
     char *bin_out = lazyorm_variant_to_string_n(v_bin, &bin_len);
     CHECK(bin_out != NULL && bin_len == 4 && memcmp(bin_out, bin_str, 4) == 0);
+    const char bin_sub[3] = { '\0', 'y', 'z' };
+    const char bin_miss[3] = { '\0', 'w', 'z' };
+    const char bin_pfx[2] = { 'X', '\0' };
+    CHECK(lazyorm_variant_contains_n(v_bin, bin_sub, 3));
+    CHECK(!lazyorm_variant_contains_n(v_bin, bin_miss, 3));
+    CHECK(lazyorm_variant_starts_with_n(v_bin, bin_str, 2, true));
+    CHECK(!lazyorm_variant_starts_with_n(v_bin, bin_pfx, 2, true));
+    CHECK(lazyorm_variant_starts_with_n(v_bin, bin_pfx, 2, false));
     lazyorm_string_free(bin_out);
     lazyorm_variant_destroy(v_bin);
 

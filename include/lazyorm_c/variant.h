@@ -82,7 +82,9 @@ LAZYORM_C_API size_t lazyorm_variant_list_size(const lazyorm_variant_t *v);
 LAZYORM_C_API lazyorm_variant_t *lazyorm_variant_list_at(const lazyorm_variant_t *v, size_t index);
 
 LAZYORM_C_API bool lazyorm_variant_contains(const lazyorm_variant_t *v, const char *substr);
+LAZYORM_C_API bool lazyorm_variant_contains_n(const lazyorm_variant_t *v, const char *substr, size_t length);
 LAZYORM_C_API bool lazyorm_variant_starts_with(const lazyorm_variant_t *v, const char *prefix, bool case_sensitive);
+LAZYORM_C_API bool lazyorm_variant_starts_with_n(const lazyorm_variant_t *v, const char *prefix, size_t length, bool case_sensitive);
 LAZYORM_C_API bool lazyorm_variant_equals(const lazyorm_variant_t *a, const lazyorm_variant_t *b);
 LAZYORM_C_API char *lazyorm_variant_as(const char *column_name, const char *alias_name);
 

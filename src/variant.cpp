@@ -540,10 +540,34 @@ bool lazyorm_variant_contains(const lazyorm_variant_t *v, const char *substr) {
     });
 }
 
+bool lazyorm_variant_contains_n(const lazyorm_variant_t *v, const char *substr, size_t length) {
+    return lazyorm_wrap::guard_val<bool>(false, [v, substr, length]() {
+        if (!v) return false;
+        if (!substr) {
+            if (length == 0) return v->value.contains(std::string());
+            lazyorm_wrap::set_last_error("Null substring pointer with non-zero length");
+            return false;
+        }
+        return v->value.contains(std::string(substr, length));
+    });
+}
+
 bool lazyorm_variant_starts_with(const lazyorm_variant_t *v, const char *prefix, bool case_sensitive) {
     return lazyorm_wrap::guard_val<bool>(false, [v, prefix, case_sensitive]() {
         if (!v || !prefix) return false;
         return v->value.startsWith(std::string(prefix), case_sensitive);
+    });
+}
+
+bool lazyorm_variant_starts_with_n(const lazyorm_variant_t *v, const char *prefix, size_t length, bool case_sensitive) {
+    return lazyorm_wrap::guard_val<bool>(false, [v, prefix, length, case_sensitive]() {
+        if (!v) return false;
+        if (!prefix) {
+            if (length == 0) return v->value.startsWith(std::string(), case_sensitive);
+            lazyorm_wrap::set_last_error("Null prefix pointer with non-zero length");
+            return false;
+        }
+        return v->value.startsWith(std::string(prefix, length), case_sensitive);
     });
 }
 
